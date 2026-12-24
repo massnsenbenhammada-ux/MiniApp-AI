@@ -45,7 +45,7 @@ Implementation submission (2026-12-24): Android/Kotlin scaffold, Gradle 9.9.4 wr
 Completion record: Phase 0 approved by the user on 2026-12-24. The implementation and CI tasks above are evidenced by PR #1 and run #51610792686 (8/8 PASS) on commit `6c4d11bfaf54d26d2346dd7436fdae90bfb14ab4`. A documentation-only follow-up commit requires a fresh complete run on its exact head before merge. Phase 1 remains not started.
 
 ## Phase 1 — Read-only Telegram Mini App Inspector
-**Status:** On-device manual validation passed on 2026-12-24; PR #2 is awaiting documentation update CI and merge. User explicitly authorized merge after CI passes. Phase 2 is not authorized and must not start.
+**Status:** Completed and merged on 2026-12-24. PR #2 merged as `70caae6291f5e1495f9066fb09ee7e50df23b4ab`; post-merge Android CI run #51682268154 completed 8/8 PASS on that exact `main` SHA. The user approved Phase 2 start on 2026-12-25.
 **Approved scope (2026-12-24):** inspect only the official Telegram Android package (`org.telegram.messenger`), and only when the active Telegram tree exposes a WebView subtree. The user initiates each inspection from an action button in an app notification while Telegram is foregrounded. Extract visible text, element class/type, and clickable state only. Exclude editable/password/sensitive nodes. Keep a bounded local history with a clear-history control.
 **Explicit exclusions:** no clicks, gestures, text entry, OCR, screenshots, network upload, bot launch, payment/wallet inspection, or UI redesign.
 **Important validation boundary:** package + WebView gating is a conservative technical proxy, not proof that every WebView is a Telegram Mini App. Device testing verified the observed Mini App tree on the test phone; do not generalize this to every Telegram version or Mini App.
@@ -67,9 +67,35 @@ Tasks:
 - [x] ~~Store bounded, local-only inspection history and provide a clear-history action.~~
 - [x] ~~Add unit/Robolectric tests for package gating, WebView gating, traversal limits, sensitive-field exclusion, empty trees, and clear-history behavior.~~
 - [x] ~~Document and perform manual Telegram Mini App validation on a physical Android 15 phone. The service read 112 elements, including text and button metadata; this is observation only, not button activation.~~
-- [ ] Keep all implementation and CI checks green on the exact final PR head; deliver APK for user testing. Current pre-documentation CI run #51621220012 passed 8/8 on head `785cc4250cef460902c824d7c25ec265d6b3e374`; documentation changes require a new complete run on the resulting final head before merge.
-- [ ] Merge PR #2 after the fresh final-head CI passes. User authorized merge on 2026-12-24. No merge before that evidence.
+- [x] ~~Keep all implementation and CI checks green on the exact final PR head; deliver APK for user testing. PR-head runs #51681183907 and #51681211647 passed 8/8 on `12638eefe209cce8e3c3ffa665d2b71bbd086b69`.~~
+- [x] ~~Merge PR #2 after the fresh final-head CI passes. Merged as `70caae6291f5e1495f9066fb09ee7e50df23b4ab`; post-merge run #51682268154 passed 8/8 on exact `main` SHA.~~
 
 **Installation note (2026-12-24):** APK installation required temporarily disabling Google Play Protect and allowing the app's restricted settings. This records the observed installation friction only; it does not imply these protections should remain disabled. Re-enable Play Protect after installation. No account name, username, personal identifier, or personal content is recorded here.
 
 **Device-test result (2026-12-24):** On a physical Android 15 phone, the service successfully read 112 elements from the Telegram Mini App accessibility WebView, including visible text and button metadata. The app remained observational/read-only; button metadata was read, not clicked. No user identity or personal data is included in this record.
+
+
+## Phase 2 — Semantic Understanding
+**Status:** In progress. Explicitly authorized by the user on 2026-12-25. Working branch: `feature/phase2-semantic-understanding`, based directly on Phase 1 merge SHA `70caae6291f5e1495f9066fb09ee7e50df23b4ab`.
+
+**Approved direction:** Turn the read-only element metadata into an understandable, evidence-backed description of the visible interface. Interpret visible labels and Android element types in Arabic and English; derive a probable UI role and intent; expose confidence and the textual evidence; flag high-consequence intents (purchase, transfer/withdrawal, deletion, sharing, and authentication) as requiring review/approval. This phase remains observational: it must not click, type, gesture, submit, publish, purchase, transfer, or delete anything.
+
+**Phase 2 implementation boundary (current increment):** The first vertical slice classifies each extracted element using its visible label, class/type, and clickable flag. It is a deterministic local heuristic, not an LLM and not full screen-level contextual reasoning. Confidence values are heuristic indicators, not statistically calibrated probabilities. Unknown labels must remain unknown/display-only; never invent a specific action from weak evidence. No screen text is uploaded or sent to an external service.
+
+**Acceptance criteria:**
+- Produce a semantic role for visible elements (button, link, input, checkable, text, or unknown).
+- Infer only a probable intent from explicit Arabic/English label evidence; otherwise return display/unknown.
+- Return a confidence indicator and human-readable evidence for each interpretation.
+- Mark consequential intents as review-required; this is a warning only and does not enable execution.
+- Display semantic labels alongside the original local inspection history without changing the Phase 1 extraction contract or persistence schema.
+- Add unit tests for Arabic and English labels, role classification, unknown labels, and risk flags.
+- Preserve all Phase 1 privacy, package gating, sensitive-field exclusion, local-only storage, and read-only constraints.
+- All eight CI checks must pass on the exact final PR head; then obtain user approval before merge or any Phase 3 work.
+
+Tasks:
+- [ ] Implement and verify semantic role/intent/risk interpretation for Arabic and English labels.
+- [ ] Add regression tests for known intents, unknown labels, confidence bounds, and approval-required risk flags.
+- [ ] Display semantic interpretation in the local history without changing stored raw inspection records.
+- [ ] Validate the interpretation on a physical Android device using synthetic/non-sensitive test labels; record false positives and unknowns.
+- [ ] Pass all 8 CI jobs on the exact final PR head, deliver the APK, and obtain explicit approval before merge.
+
