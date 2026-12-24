@@ -121,3 +121,10 @@
 - Diagnose / Root Cause: MainActivity did not configure edge-to-edge handling, did not apply system-bar insets to its content, and did not request light status-bar icon appearance.
 - Correct: On API 30+, explicitly opt into edge-to-edge, apply system-bar insets as root padding, and request light status-bar appearance (dark icons). On older supported API levels, retain decor fitting and use a white status bar with the legacy light-status-bar flag. No dependency was added.
 - Assure: No local Android build or emulator/device UI test was run in this environment. CI build/lint and a manual visual check on Android 15 remain required; no existing Robolectric dependency/test harness is present for this Activity.
+
+
+## 2026-12-24 — Pin GitHub Actions to full commit SHAs
+- Observe: Semgrep identified mutable action tags in the CI workflow. The latest successful job logs exposed the exact full commit SHA GitHub Actions resolved for each official action repository.
+- Diagnose / Root Cause: Workflow references used mutable major tags instead of immutable commits.
+- Correct: Pinned checkout, setup-java, setup-android, upload-artifact, setup-python, and gitleaks-action to the full 40-character SHAs observed in GitHub's official action-download log for this repository. Version comments preserve Dependabot visibility. No action was sourced from a fork; the job logs identify the official repository and resolved SHA. No action permissions or CI jobs were changed.
+- Assure: Local workflow lint was not run. A fresh GitHub Actions run must confirm that every pinned action can be fetched and executes successfully. The current Gitleaks pin remains on the repository's v2 line to avoid changing behavior/major version within this SHA-pinning-only commit.
