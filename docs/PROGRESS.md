@@ -30,6 +30,8 @@ Tasks:
 - [ ] Verify a clean GitHub Actions run on the exact phase commit/PR head.
 - [ ] Obtain explicit user approval for Phase 0.
 
+Implementation submission (2026-12-24): Android/Kotlin scaffold, Gradle 9.9.4 wrapper, one JUnit test, and baseline GitHub Actions were added in PR #1 at commit `d4598d60c57bbbefd4ba0f7e86b4122664445cc5`. All implementation and CI-verification tasks remain unchecked pending a passing run on the final PR head. Phase 0 remains unapproved.
+
 Completion record: not complete; no phase approval or passing CI evidence yet.
 
 ## Phase 1 — Read-only Screen Inspector
