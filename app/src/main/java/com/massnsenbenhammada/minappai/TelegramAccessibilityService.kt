@@ -44,7 +44,7 @@ class TelegramAccessibilityService : AccessibilityService() {
             try {
                 inspectRoot(root)
             } finally {
-                recycleNode(root)
+                AccessibilityNodeTraversal.recycleNode(root)
             }
         }
     }
@@ -54,14 +54,14 @@ class TelegramAccessibilityService : AccessibilityService() {
         if (packageName != TelegramInspectionPolicy.TELEGRAM_PACKAGE) {
             InspectionStore(this).setStatus(TELEGRAM_REQUIRED_STATUS)
         } else {
-            val webView = findWebView(root, 0, intArrayOf(0))
+            val webView = AccessibilityNodeTraversal.findWebView(root)
             if (webView == null) {
                 InspectionStore(this).setStatus(MINI_APP_REQUIRED_STATUS)
             } else {
                 try {
                     inspectWebView(packageName, webView)
                 } finally {
-                    recycleNode(webView)
+                    AccessibilityNodeTraversal.recycleNode(webView)
                 }
             }
         }
@@ -79,40 +79,6 @@ class TelegramAccessibilityService : AccessibilityService() {
             InspectionStore(this).append(elements)
             InspectionStore(this).setStatus("اكتمل الفحص: " + elements.size + " عنصر.")
         }
-    }
-
-    private fun findWebView(
-        node: AccessibilityNodeInfo,
-        depth: Int,
-        visited: IntArray,
-    ): AccessibilityNodeInfo? {
-        var match: AccessibilityNodeInfo? = null
-        if (depth <= TelegramInspectionPolicy.MAX_DEPTH &&
-            visited[0] < TelegramInspectionPolicy.MAX_SEARCH_NODES
-        ) {
-            visited[0] += 1
-            if (node.className?.toString()?.contains("webview", ignoreCase = true) == true) {
-                match = AccessibilityNodeInfo.obtain(node)
-            } else {
-                var index = 0
-                while (index < node.childCount &&
-                    match == null &&
-                    visited[0] < TelegramInspectionPolicy.MAX_SEARCH_NODES
-                ) {
-                    val child = node.getChild(index)
-                    if (child != null) {
-                        match =
-                            try {
-                                findWebView(child, depth + 1, visited)
-                            } finally {
-                                recycleNode(child)
-                            }
-                    }
-                    index += 1
-                }
-            }
-        }
-        return match
     }
 
     private fun snapshot(
@@ -190,18 +156,13 @@ class TelegramAccessibilityService : AccessibilityService() {
                     try {
                         snapshot(child, depth + 1, visited)?.let(children::add)
                     } finally {
-                        recycleNode(child)
+                        AccessibilityNodeTraversal.recycleNode(child)
                     }
                 }
                 index += 1
             }
         }
         return children
-    }
-
-    @Suppress("DEPRECATION")
-    private fun recycleNode(node: AccessibilityNodeInfo) {
-        node.recycle()
     }
 
     private data class NodeMetadata(
