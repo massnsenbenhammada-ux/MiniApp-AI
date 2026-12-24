@@ -2,6 +2,7 @@ package com.massnsenbenhammada.minappai
 
 import android.view.ViewGroup
 import android.view.WindowInsetsController
+import android.widget.LinearLayout
 import android.widget.TextView
 import com.massnsenbenhammada.minappai.core.FoundationStatus
 import org.junit.Assert.assertEquals
@@ -17,7 +18,7 @@ import org.robolectric.annotation.Config
 @Config(sdk = [35])
 class MainActivityLaunchTest {
     @Test
-    fun mainActivityLaunchesAndDisplaysFoundationMessage() {
+    fun mainActivityLaunchesAndShowsOnlyRequiredControls() {
         val controller = Robolectric.buildActivity(MainActivity::class.java)
         controller.setup()
 
@@ -27,18 +28,15 @@ class MainActivityLaunchTest {
 
             assertNotNull(content)
             assertEquals(1, content.childCount)
-
-            val messageView = content.getChildAt(0)
-            assertTrue(messageView is TextView)
-            assertEquals(FoundationStatus.MESSAGE, (messageView as TextView).text.toString())
+            val layout = content.getChildAt(0) as LinearLayout
+            assertEquals(5, layout.childCount)
+            val status = layout.getChildAt(0) as TextView
+            assertEquals(FoundationStatus.MESSAGE, status.text.toString())
+            assertEquals("foundation-status", status.tag)
 
             val appearance = activity.window.insetsController?.systemBarsAppearance ?: 0
-            assertTrue(
-                appearance.and(WindowInsetsController.APPEARANCE_LIGHT_STATUS_BARS) != 0,
-            )
-            assertTrue(
-                appearance.and(WindowInsetsController.APPEARANCE_LIGHT_NAVIGATION_BARS) != 0,
-            )
+            assertTrue(appearance.and(WindowInsetsController.APPEARANCE_LIGHT_STATUS_BARS) != 0)
+            assertTrue(appearance.and(WindowInsetsController.APPEARANCE_LIGHT_NAVIGATION_BARS) != 0)
         } finally {
             controller.pause().stop().destroy()
         }

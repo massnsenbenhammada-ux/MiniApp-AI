@@ -1,40 +1,32 @@
 # MiniApp AI — Test Plan
 
-## Unit tests
-Use JUnit and MockK for platform-independent extraction, redaction, traversal limits, state transitions, and future decision logic. Kover target: at least 80% for decision logic once that module exists.
+## Automated unit/Robolectric tests
+- Reject packages other than `org.telegram.messenger`.
+- Require a WebView node and extract only its subtree.
+- Extract text, class/type, and clickable state.
+- Exclude editable/password nodes and sensitive labels; discard their descendants.
+- Preserve repeated labels as separate UI elements.
+- Enforce depth, node-count, and text-length bounds.
+- Handle empty trees and missing text.
+- Verify local history persistence, 20-record bound, status, and clear-history behavior.
+- Verify MainActivity launches and exposes only the permission/settings/clear-history controls.
+- Verify notification/service integration by code review and Android Lint; Robolectric cannot reproduce the system notification shade or real Telegram accessibility tree.
 
-## Android tests
-Use Robolectric for suitable Android component behavior and instrumentation/UI tests on an emulator or device. AccessibilityService behavior and Telegram WebView exposure require real Android validation; Robolectric alone is not sufficient.
+## Manual device validation required
+On Infinix HOT 60i / Android 15 with the official Telegram app:
+1. Record Telegram version and app build.
+2. Grant notification permission and enable the explicitly disclosed AccessibilityService.
+3. Open a permitted Telegram Mini App and keep it foregrounded.
+4. Pull down notifications and tap “فحص الآن”.
+5. Confirm only the Mini App WebView subtree appears; test a non-WebView Telegram screen and confirm it is rejected.
+6. Confirm text, type, and clickable state; confirm password/editable/OTP/token/wallet/payment-like fields are absent.
+7. Confirm the history is local, bounded, and clearable.
+8. Perform repeated scans and verify there are no clicks, gestures, text entry, OCR, screenshots, or network uploads.
 
-## Fixtures
-Store synthetic or sanitized accessibility-tree fixtures and screenshots. Never commit real usernames, account identifiers, authentication data, payment/wallet data, or private messages.
+Do not claim real-device Telegram compatibility until these steps have been completed by the user.
 
-## Phase 1 cases
-- Empty accessibility root and null root.
-- Node with missing text/description.
-- Duplicate labels and repeated nodes.
-- Deep and oversized trees (depth/node limits).
-- Password and sensitive editable fields are excluded/redacted.
-- Service disabled, interrupted, or stopped.
-- Active window/package changes.
-- No click, gesture, text-entry, or global action is invoked.
-
-## Failure scenarios
-- Network loss (inspector should remain read-only and report no network dependency).
-- UI structure changes.
-- Accessibility service stop/restart.
-- Missing or duplicate target.
-- Stale node or inaccessible WebView subtree.
-- App backgrounded or process reclaimed.
-
-## Manual device validation
-On the stated Infinix HOT 60i / Android 15:
-1. Record exact device model, OS build, Telegram version, and app build.
-2. Enable the service explicitly and inspect a permitted test screen.
-3. Confirm observed accessibility tree coverage and document inaccessible regions.
-4. Perform 20 read-only inspections without interaction.
-5. Measure memory and battery over a defined session.
-6. Verify clear-history and sensitive-data redaction.
+## Explicitly out of scope
+OCR, screenshot capture, clicking, gestures, text input, Telegram bot launch, automatic background scans, other app packages, UI redesign, wallet/payment/ad/CAPTCHA handling.
 
 ## CI
-Every PR should run build, ktlint, detekt, Android Lint, unit tests, Kover, CodeQL, secret scanning, and dependency checks. Report tools not configured or not available; do not represent skipped checks as passing.
+Every PR must run Build APK, ktlint, detekt, Android Lint, unit tests, Kover, Semgrep Community Edition, and secret scanning. Report any unavailable local checks; CI evidence must match the exact final PR head.
