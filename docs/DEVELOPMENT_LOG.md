@@ -149,3 +149,10 @@
 - Diagnose / Root Cause: The rule-specific XML comment contained `--` inside the comment body. XML comments cannot contain `--`, making the manifest malformed. This single parse error caused the four job failures.
 - Correct: Reworded only the comment to retain the exact `nosemgrep` rule ID and launcher-activity rationale without the illegal double-hyphen sequence. `android:exported` and the Semgrep rule remain unchanged.
 - Assure: The Android manifest merger/build must validate this XML on the resulting commit. No local Gradle/Android SDK test was run.
+
+
+## 2026-12-24 — Place rule-specific Semgrep suppression on the reported line (ODRCA)
+- Observe: Semgrep job 159496627165 reported `java.android.security.exported_activity.exported_activity` at `app/src/main/AndroidManifest.xml:10`, specifically `android:name=".MainActivity"`. The previous suppression was above the separate opening `<activity` line, not immediately above the reported line.
+- Diagnose / Root Cause: The finding's reported source line was line 10, while the nosemgrep comment preceded line 9's opening tag. Semgrep requires the annotation on the matching line or immediately preceding it, with no intervening lines.
+- Correct: Kept the rationale in a separate XML comment, put the exact rule ID alone in the XML comment immediately before the finding, and placed `<activity android:name=".MainActivity"` on one line. XML remains well-formed; `android:exported="true"`, intent filters, and the Semgrep command/rule remain unchanged.
+- Assure: Run the full GitHub Actions workflow on this commit. Acceptance requires Semgrep to report zero blocking findings and all other CI jobs to pass. Per user instruction, if any job fails, stop without another edit or retry. No local Android/Gradle/Semgrep tests were run.
