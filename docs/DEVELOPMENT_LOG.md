@@ -33,3 +33,12 @@
 - Assure: pending a fresh GitHub Actions run on the updated PR head. No Phase 0 implementation task is marked complete. Dependency vulnerability review remains unavailable until the repository's dependency graph / Advanced Security capability is enabled.
 - Relevant workflow run with original failures: https://github.com/massnsenbenhammada-ux/MiniApp-AI/actions/runs/51578155510
 - Current workflow correction commit: dd2a5abe9b2cdc304f6ac2a025bd1a1dcefcc1c7
+
+
+## 2026-12-24 — Kotlin compiler DSL correction (ODRCA)
+- Observe: run #51578433079 on head `af2681c7cc9541c43e3d7ccdf188cd26de506681` passed checkout, JDK setup, Android SDK setup, and API 35 package installation, then failed during Gradle project configuration at `app/build.gradle.kts:28`.
+- Root-cause evidence from the job log: Kotlin 2.5 emitted `'var jvmTarget: String' is deprecated. Please migrate to the compilerOptions DSL` as a script compilation error; no unit test or Android build task ran.
+- Correct: migrated the Android module from `android.kotlinOptions.jvmTarget` to the typed `kotlin.compilerOptions.jvmTarget = JvmTarget.JVM_17` API, keeping Java/Kotlin bytecode targets aligned. This is the official Kotlin 2.5 migration path (Kotlin compiler options documentation: https://kotlinlang.org/docs/gradle-compiler-options.html).
+- Fix commit: `1a7dab87b3ecaa6a56e03046b29071def24a2f83`.
+- A new Actions run was queued for that exact head: https://github.com/massnsenbenhammada-ux/MiniApp-AI/actions/runs/51578865993. At the time of this entry, Android dependency resolution and CodeQL initialization were still running; secret scanning had passed. No Phase 0 task is marked complete.
+- Phase 1 / Screen Inspector remains unstarted.
