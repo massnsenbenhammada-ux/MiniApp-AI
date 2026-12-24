@@ -128,3 +128,10 @@
 - Diagnose / Root Cause: Workflow references used mutable major tags instead of immutable commits.
 - Correct: Pinned checkout, setup-java, setup-android, upload-artifact, setup-python, and gitleaks-action to the full 40-character SHAs observed in GitHub's official action-download log for this repository. Version comments preserve Dependabot visibility. No action was sourced from a fork; the job logs identify the official repository and resolved SHA. No action permissions or CI jobs were changed.
 - Assure: Local workflow lint was not run. A fresh GitHub Actions run must confirm that every pinned action can be fetched and executes successfully. The current Gitleaks pin remains on the repository's v2 line to avoid changing behavior/major version within this SHA-pinning-only commit.
+
+
+## 2026-12-24 — Dependabot update cooldown
+- Observe: Semgrep reported two missing-cooldown findings, one for Gradle and one for GitHub Actions updates.
+- Diagnose / Root Cause: Both Dependabot update configurations had weekly schedules but no cooldown policy.
+- Correct: Added `cooldown: default-days: 7` to each ecosystem entry, limiting update PR churn while retaining weekly update checks. No ecosystem or update type was excluded.
+- Assure: Configuration syntax and Semgrep will be validated by the next GitHub Actions run. No local Dependabot schema validator was run.
