@@ -142,3 +142,6 @@ Tasks:
 
 ## Reopened tasks / regressions
 None recorded.
+
+
+Latest CI failure investigation (2026-12-24): Run #51579394476, job `159417380751`, failed only at the test-dependency resolution step because CI requested the nonexistent `testDebugRuntimeClasspath` configuration. The Android app's local unit-test runtime configuration is `testDebugUnitTestRuntimeClasspath`; the workflow command was corrected in commit `857db806d947926a85bbaaa9f53d01fcecf372da`. The correct configuration and the complete CI gates are awaiting a fresh Actions run on the updated PR head. No implementation task was checked off; Phase 0 remains unapproved and Phase 1 remains unstarted.
