@@ -30,7 +30,7 @@ Tasks:
 - [ ] Verify a clean GitHub Actions run on the exact phase commit/PR head.
 - [ ] Obtain explicit user approval for Phase 0.
 
-Implementation submission (2026-12-24): Android/Kotlin scaffold, Gradle 9.9.4 wrapper, one JUnit test, and baseline GitHub Actions were added in PR #1 at commit `d4598d60c57bbbefd4ba0f7e86b4122664445cc5`. All implementation and CI-verification tasks remain unchecked pending a passing run on the final PR head. The first CI attempt (#51578155510) exposed two environment/configuration failures; the workflow was corrected and now documents the unavailable GitHub Dependency Review feature. Phase 0 remains unapproved.
+Implementation submission (2026-12-24): Android/Kotlin scaffold, Gradle 9.9.4 wrapper, one JUnit test, and baseline GitHub Actions were added in PR #1 at commit `d4598d60c57bbbefd4ba0f7e86b4122664445cc5`. All implementation and CI-verification tasks remain unchecked pending a passing run on the final PR head. The first CI attempt (#51578155510) exposed two environment/configuration failures; the workflow was corrected and now documents the unavailable GitHub Dependency Review feature. The next run (#51578433079) confirmed the Kotlin build-script failure: Kotlin 2.5 treats `kotlinOptions.jvmTarget` as a deprecated-with-error API. Replaced it with the typed `kotlin.compilerOptions.jvmTarget` DSL in commit `1a7dab87b3ecaa6a56e03046b29071def24a2f83`. A fresh run was queued on that commit; all implementation and CI-verification tasks remain unchecked until it passes. Phase 0 remains unapproved.
 
 Completion record: not complete; no phase approval or passing CI evidence yet.
 
