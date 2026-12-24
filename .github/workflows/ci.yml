@@ -32,8 +32,19 @@ jobs:
         run: |
           sdkmanager "platforms;android-35" "build-tools;35.0.0"
 
+      - name: Resolve runtime dependencies
+        run: ./gradlew --no-daemon :app:dependencies --configuration debugRuntimeClasspath
+
+      - name: Resolve test dependencies
+        run: ./gradlew --no-daemon :app:dependencies --configuration testDebugRuntimeClasspath
+
       - name: Run build and quality gates
         run: ./gradlew --no-daemon clean ktlintCheck detekt lintDebug testDebugUnitTest koverVerify
+
+      - name: Report GitHub Dependency Review limitation
+        if: github.event_name == 'pull_request'
+        run: |
+          echo "::notice::GitHub Dependency Review is unavailable because this repository does not have Dependency Graph / GitHub Advanced Security enabled. Gradle runtime and test dependency resolution is checked above; vulnerability review remains unavailable until repository security features are enabled."
 
       - name: Upload Android reports
         if: always()
@@ -88,14 +99,3 @@ jobs:
         uses: gitleaks/gitleaks-action@v2
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-
-  dependency-review:
-    name: Dependency review
-    if: github.event_name == 'pull_request'
-    runs-on: ubuntu-latest
-    steps:
-      - name: Check out source
-        uses: actions/checkout@v4
-
-      - name: Review dependency changes
-        uses: actions/dependency-review-action@v4
