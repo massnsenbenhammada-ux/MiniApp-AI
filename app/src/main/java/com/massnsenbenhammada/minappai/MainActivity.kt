@@ -10,7 +10,7 @@ class MainActivity : Activity() {
         super.onCreate(savedInstanceState)
 
         val statusView = TextView(this).apply {
-            text = FoundationStatus.message()
+            text = FoundationStatus.MESSAGE
             textSize = 18f
             setPadding(32, 32, 32, 32)
         }
