@@ -164,3 +164,15 @@ CI/ODRCA update (2026-12-24): Run #51580618273 exposed Detekt failure on `Founda
 Latest CI correction (2026-12-24, PR #1): Run #51581793505 identified one stale FoundationStatus.message() call in MainActivity.kt, an extra blank line in app/build.gradle.kts, and an unpinned Semgrep installation. The sole stale call was replaced with FoundationStatus.MESSAGE after enumerating and searching all three Kotlin files; one extra blank line was removed; Semgrep is now pinned to semgrep==1.190.0 while retaining --error and p/default. The 26 Semgrep findings were classified and documented in DEVELOPMENT_LOG.md only; none were fixed, suppressed, excluded, or disabled. Awaiting CI on the new final PR head. No Phase 0 implementation/CI task is checked off; Phase 0 remains unapproved and Phase 1 remains not started.
 
 Semgrep pin verification note (2026-12-24): Post-write review caught a duplicated version suffix before accepting any CI result; the workflow was corrected to the exact requirement semgrep==1.190.0 in commit a63450cc4cbf06fba2154e21021b982cb7784046. The following documentation-only update is commit 000afee63c089ef1ff416e541d6df171b767da8b. Await a fresh run on the resulting PR head; prior queued runs are not final evidence. No Phase 0 task status changed.
+
+
+## Latest Phase 0 remediation batch — 2026-12-24
+
+The following five user-approved corrections were committed independently on PR #1:
+- ktlint diagnostic output and formatting correction: commit `5d5172f1f133a2d3f29b5a605bcc7ee31484f162`. CI log identified `MainActivity.kt:12:26 A multiline expression should start on a new line`; the report is now printed on every ktlint job completion when generated.
+- Android 15 system-bar insets and light status-bar icons: commit `2cafb410addb94c7229d995c2f18c23e6e773bb1`. Device/emulator visual verification remains pending.
+- Full SHA pins for all external GitHub Actions references: commit `d86231706e2345ace022f24ff3cdef94696c6dc2`. SHAs were taken from GitHub Actions' official action download resolution logs; version comments are retained.
+- Dependabot cooldown of 7 days for Gradle and GitHub Actions: commit `3cd2731c7260edbda6f259f36972c27ce3374b97`.
+- Rule-specific nosemgrep annotation for only MainActivity's required launcher export: commit `5fcfd469eada10a4aac9239d1719cccf33fb38f3`.
+
+All Phase 0 tasks remain unchecked. These corrections require a fresh complete GitHub Actions run on the final PR head and, for the Android system-bar behavior, a manual Android 15 device/emulator check. PR #1 remains open/unmerged. Phase 1 / Screen Inspector remains not started.
