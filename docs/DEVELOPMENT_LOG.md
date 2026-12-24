@@ -65,3 +65,22 @@
 - Root Cause: the CI workflow made the test suite conditional on a separately hard-coded configuration name that Gradle does not expose in this build. This redundant preflight blocks the real `testDebugUnitTest` task from exercising and resolving the test runtime.
 - Correct: removed only the `Resolve test dependencies` preflight. The existing `testDebugUnitTest` in `Run build and quality gates` remains the authoritative test dependency resolution and execution check. Updated the notice to state that test dependencies are resolved by that task. No alternate configuration name was guessed.
 - Assure: pending a fresh Actions run on the updated PR head. This is a workflow-only correction; no local Android/Gradle build was run here. No Phase 0 task was marked complete; Phase 0 remains unapproved; Phase 1 / Screen Inspector remains unstarted.
+
+
+## 2026-12-24 — Detekt correction, Semgrep migration, and split CI jobs (ODRCA)
+- Observe: GitHub Actions run #51580618273 on PR #1 head `d537820f79aa90bf61a895b81bdfe6dc050f5a49` reported the Detekt failure:
+  ```
+  e: .../FoundationStatus.kt:4:9 message is returning a constant. Prefer declaring a constant instead. [FunctionOnlyReturningConstant]
+  > Task :app:detekt FAILED
+  > Analysis failed with 1 issues.
+  ```
+  The function returned the fixed literal `"MiniApp AI foundation is ready"`. This stopped the combined quality-gates command before the subsequent Lint, unit-test, and Kover tasks could run. The user explicitly authorized the three CI/code changes recorded here.
+- Diagnose: Detekt's `FunctionOnlyReturningConstant` rule correctly identifies a zero-argument function that always returns the same compile-time string. The unit test asserts that literal through the function; it must instead assert the constant directly. No evidence supports disabling or suppressing the rule.
+- Root Cause: `FoundationStatus.message()` unnecessarily wrapped an immutable compile-time constant in a function, violating the active Detekt rule.
+- Correct:
+  1. Replaced the function with `internal const val MESSAGE` on `FoundationStatus` and updated the JUnit test to assert `FoundationStatus.MESSAGE`. Detekt configuration/rules were not disabled or weakened.
+  2. Removed the CodeQL job and added Semgrep Community Edition using the public `p/default` ruleset. The repository is a private personal-account repository; GitHub Code Scanning publication/alert availability is not enabled for this repository, so the prior CodeQL workflow could not provide the intended repository code-scanning integration. Semgrep CE is the requested replacement; it is a CI static-analysis gate and does not depend on GitHub Code Scanning.
+  3. Split build/APK artifact, ktlint, detekt, Android Lint, unit tests, Kover verification, Semgrep CE, and Gitleaks into independent jobs. Every job has `timeout-minutes: 30`. The build job runs `:app:assembleDebug` and uploads `app/build/outputs/apk/debug/*.apk` as `miniapp-ai-debug-apk`; missing APK output fails the upload step.
+  4. Updated `AGENTS.md` and the Phase 0 CI task wording in `docs/PROGRESS.md` to match the new CI gates. No other application behavior, dependency versions, Phase 1 scope, or merge state was changed.
+- Assure: pending the fresh GitHub Actions run on the final PR head. The source and workflow changes have been pushed, but no claim is made yet that Detekt, Semgrep, the Android build, tests, Kover, or APK upload pass. The test change is the direct regression assertion for the constant. No Phase 0 task was checked off; Phase 0 remains in progress and unapproved. PR #1 remains unmerged. Phase 1 / Screen Inspector remains not started.
+- Commits: `3c74e1e0182c1c2e9f68d7842f086d4eaf1f996a` (constant), `52413c24722f4261a7160102604ef8b38bd824db` (test), `200d697369aa16eeab15d0adc25ebb69d32a40bd` (CI), `626dc4b5d63f4832791ae7c991cda428c145f838` (AGENTS), `87642e5f5da3b098ef92e9dd60228d273b4e17b0` (PROGRESS).
