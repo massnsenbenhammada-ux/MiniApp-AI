@@ -61,6 +61,15 @@ jobs:
         run: sdkmanager "platforms;android-35" "build-tools;35.0.0"
       - name: Run ktlint
         run: ./gradlew --no-daemon :app:ktlintCheck
+      - name: Print ktlint report on failure
+        if: always()
+        run: |
+          report="app/build/reports/ktlint/ktlintMainSourceSetCheck/ktlintMainSourceSetCheck.txt"
+          if [ -f "$report" ]; then
+            cat "$report"
+          else
+            echo "ktlint report not generated: $report"
+          fi
 
   detekt:
     name: detekt

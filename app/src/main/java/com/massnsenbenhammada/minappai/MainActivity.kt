@@ -9,7 +9,8 @@ class MainActivity : Activity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
 
-        val statusView = TextView(this).apply {
+        val statusView =
+            TextView(this).apply {
             text = FoundationStatus.MESSAGE
             textSize = 18f
             setPadding(32, 32, 32, 32)

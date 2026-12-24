@@ -107,3 +107,10 @@
 - State at inspection: PR #1 is open and unmerged; Phase 0 remains in progress/unapproved; Phase 1 remains not started.
 - ODRCA stop condition: Semgrep version pinning had a failed intermediate edit (duplicated version suffix) followed by a corrective edit. The latest checked workflow text at parent `2ca9b19dc82f8e5aba22633c6236daf5eb4350d2` contains the exact install pin `semgrep==1.190.0` and retains `--error`. Because the same pinning task required a second corrective attempt, no further edits to that workflow or Semgrep configuration will be made in this session. Fresh CI evidence on the final head is required before declaring the pin validated in execution.
 - Local Gradle/Android checks were not run in this environment. No task was checked off and no phase completion is claimed.
+
+
+## 2026-12-24 — ktlint diagnostic and formatting correction (ODRCA)
+- Observe: PR #1 run #51587160754, ktlint job `159443309675`, reported the exact violation: `app/src/main/java/com/massnsenbenhammada/minappai/MainActivity.kt:12:26 A multiline expression should start on a new line`.
+- Diagnose / Root Cause: the `TextView(this).apply { ... }` multiline expression began on the same line as the assignment. The violation is formatting-only; no behavior change or test is applicable.
+- Correct: moved the `TextView(this).apply` expression to the next line and added an always-run CI step that prints the generated ktlint report when present, so future violations are visible in the Actions log. No rule was disabled or suppressed.
+- Assure: local Gradle/ktlint was not run because this environment has no local Android SDK/Gradle execution setup. A fresh PR Actions run is required to verify the correction.
