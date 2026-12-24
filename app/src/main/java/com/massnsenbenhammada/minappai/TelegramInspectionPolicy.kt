@@ -77,7 +77,11 @@ object TelegramInspectionPolicy {
                 match = node
             } else {
                 var index = 0
-                while (index < node.children.size && match == null && visited[0] < MAX_SEARCH_NODES) {
+                while (
+                    index < node.children.size &&
+                    match == null &&
+                    visited[0] < MAX_SEARCH_NODES
+                ) {
                     match = findWebView(node.children[index], depth + 1, visited)
                     index += 1
                 }
