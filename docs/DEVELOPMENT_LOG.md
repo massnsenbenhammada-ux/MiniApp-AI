@@ -24,3 +24,12 @@
 - Implementation commit: d4598d60c57bbbefd4ba0f7e86b4122664445cc5
 - Initial Actions lookup for this PR head returned no workflow runs. No local Android build or unit test was executed in this environment. Therefore no Phase 0 implementation task is marked complete; CI evidence and explicit user approval are still required.
 - Phase 1 / Screen Inspector has not been started.
+
+
+## 2026-12-24 — CI failure diagnosis and correction (ODRCA)
+- Observe: initial GitHub Actions run #51578155510 had Secret scanning succeed; Dependency Review failed because the repository does not have Dependency Graph / GitHub Advanced Security enabled. The Android job failed during Android SDK setup before Gradle build/tests could start. CodeQL was still running at the time of this record.
+- Diagnose / Root cause: job logs explicitly reported Dependency Review unsupported for this repository; Android SDK setup logs reported `Failed to find package 'tools'`. The Android setup action version in the workflow was v3, whose default package list still requested the removed SDK `tools` package. The action's current README documents that the package was removed and that v4 no longer requests it.
+- Correct: replaced the unsupported blocking Dependency Review action with a visible workflow notice and explicit Gradle runtime/test dependency-resolution steps; upgraded `android-actions/setup-android` to v4; added the `ready_for_review` pull-request activity type and marked PR #1 ready so a fresh run can be triggered.
+- Assure: pending a fresh GitHub Actions run on the updated PR head. No Phase 0 implementation task is marked complete. Dependency vulnerability review remains unavailable until the repository's dependency graph / Advanced Security capability is enabled.
+- Relevant workflow run with original failures: https://github.com/massnsenbenhammada-ux/MiniApp-AI/actions/runs/51578155510
+- Current workflow correction commit: dd2a5abe9b2cdc304f6ac2a025bd1a1dcefcc1c7
