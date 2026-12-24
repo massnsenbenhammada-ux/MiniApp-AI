@@ -114,3 +114,10 @@
 - Diagnose / Root Cause: the `TextView(this).apply { ... }` multiline expression began on the same line as the assignment. The violation is formatting-only; no behavior change or test is applicable.
 - Correct: moved the `TextView(this).apply` expression to the next line and added an always-run CI step that prints the generated ktlint report when present, so future violations are visible in the Actions log. No rule was disabled or suppressed.
 - Assure: local Gradle/ktlint was not run because this environment has no local Android SDK/Gradle execution setup. A fresh PR Actions run is required to verify the correction.
+
+
+## 2026-12-24 — Android 15 system-bar insets (ODRCA)
+- Observe: The app targets API 35 and uses a full-screen content root. Android 15 enforces edge-to-edge for target-35 apps, so content can be laid out beneath the transparent status bar unless system-bar insets are applied.
+- Diagnose / Root Cause: MainActivity did not configure edge-to-edge handling, did not apply system-bar insets to its content, and did not request light status-bar icon appearance.
+- Correct: On API 30+, explicitly opt into edge-to-edge, apply system-bar insets as root padding, and request light status-bar appearance (dark icons). On older supported API levels, retain decor fitting and use a white status bar with the legacy light-status-bar flag. No dependency was added.
+- Assure: No local Android build or emulator/device UI test was run in this environment. CI build/lint and a manual visual check on Android 15 remain required; no existing Robolectric dependency/test harness is present for this Activity.
