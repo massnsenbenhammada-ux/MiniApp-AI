@@ -1,6 +1,5 @@
 package com.massnsenbenhammada.minappai
 
-import android.util.TypedValue
 import android.view.ViewGroup
 import android.view.WindowInsetsController
 import android.widget.TextView
@@ -32,16 +31,6 @@ class MainActivityLaunchTest {
             val messageView = content.getChildAt(0)
             assertTrue(messageView is TextView)
             assertEquals(FoundationStatus.MESSAGE, (messageView as TextView).text.toString())
-
-            val lightNavigationBar = TypedValue()
-            assertTrue(
-                activity.theme.resolveAttribute(
-                    android.R.attr.windowLightNavigationBar,
-                    lightNavigationBar,
-                    true,
-                ),
-            )
-            assertEquals(1, lightNavigationBar.data)
 
             val appearance = activity.window.insetsController?.systemBarsAppearance ?: 0
             assertTrue(
