@@ -56,8 +56,9 @@ internal object AccessibilityNodeTraversal {
         }
     }
 
-    private fun isWebView(node: AccessibilityNodeInfo): Boolean =
-        node.className?.toString()?.contains("webview", ignoreCase = true) == true
+    private fun isWebView(node: AccessibilityNodeInfo): Boolean {
+        return node.className?.toString()?.contains("webview", ignoreCase = true) == true
+    }
 
     @Suppress("DEPRECATION")
     fun recycleNode(node: AccessibilityNodeInfo) {
