@@ -5,6 +5,7 @@
         android:label="@string/app_name"
         android:supportsRtl="true"
         android:theme="@style/AppTheme">
+        <!-- nosemgrep: java.android.security.exported_activity.exported_activity -- MainActivity must be exported for Android's MAIN/LAUNCHER entry point. -->
         <activity
             android:name=".MainActivity"
             android:exported="true">

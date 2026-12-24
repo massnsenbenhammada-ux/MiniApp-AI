@@ -135,3 +135,10 @@
 - Diagnose / Root Cause: Both Dependabot update configurations had weekly schedules but no cooldown policy.
 - Correct: Added `cooldown: default-days: 7` to each ecosystem entry, limiting update PR churn while retaining weekly update checks. No ecosystem or update type was excluded.
 - Assure: Configuration syntax and Semgrep will be validated by the next GitHub Actions run. No local Dependabot schema validator was run.
+
+
+## 2026-12-24 — Narrow MainActivity exported-activity finding annotation
+- Observe: Semgrep reported one exported_activity finding for MainActivity, which declares the MAIN and LAUNCHER intent filters.
+- Diagnose / Root Cause: Android requires the launcher activity to be exported so the system launcher can start it. This finding is expected for this entry point; no other activity is declared.
+- Correct: Added a rule-specific `nosemgrep: java.android.security.exported_activity.exported_activity` XML comment immediately above MainActivity, with the launcher requirement documented. The annotation is scoped to this one declaration and does not alter the manifest's exported value or disable the rule.
+- Assure: The next Semgrep CI run must show this exact occurrence suppressed while the rule remains enabled for all other files/components. No local Semgrep run was available.
