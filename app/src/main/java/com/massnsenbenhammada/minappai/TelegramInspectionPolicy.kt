@@ -78,9 +78,9 @@ object TelegramInspectionPolicy {
             } else {
                 var index = 0
                 while (
-                    index < node.children.size
-                        && match == null
-                        && visited[0] < MAX_SEARCH_NODES
+                    index < node.children.size &&
+                    match == null &&
+                    visited[0] < MAX_SEARCH_NODES
                 ) {
                     match = findWebView(node.children[index], depth + 1, visited)
                     index += 1
@@ -99,17 +99,16 @@ object TelegramInspectionPolicy {
         if (depth > MAX_DEPTH || visited[0] >= MAX_NODES) return
         visited[0] += 1
 
-        if (isSensitiveMetadata(
+        val sensitive =
+            isSensitiveMetadata(
                 node.editable,
                 node.password,
                 node.className,
                 node.viewIdResourceName,
                 node.text,
                 node.contentDescription,
-            ) || node.sensitive
-        ) {
-            return
-        }
+            )
+        if (sensitive || node.sensitive) return
 
         val value = (node.text ?: node.contentDescription).orEmpty().trim()
         if (value.isNotEmpty()) {

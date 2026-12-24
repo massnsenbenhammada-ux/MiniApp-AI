@@ -2,8 +2,6 @@ package com.massnsenbenhammada.minappai
 
 import android.Manifest
 import android.app.Notification
-import android.app.Notification.Action.Builder as ActionBuilder
-import android.app.Notification.Builder as NotificationBuilder
 import android.app.NotificationChannel
 import android.app.NotificationManager
 import android.app.NotificationManager.IMPORTANCE_LOW
@@ -12,6 +10,8 @@ import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.os.Build
+import android.app.Notification.Action.Builder as ActionBuilder
+import android.app.Notification.Builder as NotificationBuilder
 
 object InspectionNotification {
     private const val CHANNEL_ID = "telegram_read_only_scan"
