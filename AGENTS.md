@@ -34,7 +34,7 @@ Build a personal Android assistant for inspecting a user-selected Telegram Mini 
 - Robolectric and UI tests where suitable; validate Accessibility behavior with instrumentation/manual device tests because Robolectric cannot fully reproduce Android system accessibility.
 - Store sanitized UI snapshots and accessibility-tree fixtures for recognition tests; never commit real account data.
 - Test network loss, UI changes, stopped service, missing/duplicate targets, and sensitive-field redaction.
-- GitHub Actions on every PR: build, ktlint, detekt, Android Lint, tests, Kover (80% for decision logic), CodeQL, secret scanning, and dependency checks.
+- GitHub Actions on every PR: separate build/APK artifact, ktlint, detekt, Android Lint, unit-test, and Kover jobs; Semgrep Community Edition static analysis; and secret scanning. Each job has `timeout-minutes: 30`.
 - Signing keys must be stored only in GitHub Secrets. Never commit keystores or passwords. For personal testing, prefer an unsigned/debug APK unless a release-signing workflow is explicitly configured.
 - State clearly which tests were not run and which behaviors remain unverified.
 
