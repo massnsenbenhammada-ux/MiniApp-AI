@@ -37,7 +37,7 @@ jobs:
         run: ./gradlew --no-daemon :app:dependencies --configuration debugRuntimeClasspath
 
       - name: Resolve test dependencies
-        run: ./gradlew --no-daemon :app:dependencies --configuration testDebugRuntimeClasspath
+        run: ./gradlew --no-daemon :app:dependencies --configuration testDebugUnitTestRuntimeClasspath
 
       - name: Run build and quality gates
         run: ./gradlew --no-daemon clean ktlintCheck detekt lintDebug testDebugUnitTest koverVerify
