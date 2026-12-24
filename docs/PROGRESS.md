@@ -3,6 +3,16 @@
 This file is the authoritative project roadmap and completion tracker. Read `AGENTS.md` and this file before every work session.
 
 ## Tracking rules
+
+## Change-control and anti-patch rules (mandatory)
+1. Before renaming or changing any function, property, class, or API, search the entire repository for every declaration, call site, reference, test, and documentation use. Record the search scope and results in the change/PR notes.
+2. Run relevant checks before pushing whenever a local environment permits. If checks cannot be run locally, state explicitly which checks were not run and why; never imply they passed.
+3. One root cause per commit. Each corrective commit must contain the minimal production/configuration change and its regression test together whenever a test is applicable. Do not bundle unrelated fixes.
+4. Never silence a failure by disabling, weakening, excluding, or suppressing a check/rule, or by adding an unjustified exception.
+5. If two consecutive corrective attempts for the same problem fail, stop editing. Re-observe and re-diagnose from fresh evidence, then present the user with evidence-based options, including rollback to the last known-good version. Do not attempt a third fix until the user explicitly chooses an option.
+6. Do not add a feature or start the next phase while any required CI check is red or pending. Keep the current phase open until all required checks pass on the exact final PR head and the user approves it.
+7. No merge, phase transition, or scope expansion without explicit user approval.
+
 - A task may be marked `[x] ~~task~~` only after implementation and its stated evidence exist.
 - A phase may be marked complete/struck through only after its GitHub Actions checks pass and the user explicitly approves the phase.
 - Never delete completed tasks. Reopen regressions as `[ ] task` and record the dated reason and evidence.

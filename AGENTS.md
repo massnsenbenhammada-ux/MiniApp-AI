@@ -42,3 +42,12 @@ Build a personal Android assistant for inspecting a user-selected Telegram Mini 
 - `docs/PROGRESS.md` is the authoritative task and phase tracker.
 - `docs/DEVELOPMENT_LOG.md` records dated engineering activity and ODRCA evidence.
 - Read both before work and update both at the end of work.
+
+## Change-control and anti-patch rules (mandatory)
+1. Before renaming or changing any function, property, class, or API, search the entire repository for every declaration, call site, reference, test, and documentation use. Record the search scope and results in the change/PR notes.
+2. Run relevant checks before pushing whenever a local environment permits. If checks cannot be run locally, state explicitly which checks were not run and why; never imply they passed.
+3. One root cause per commit. Each corrective commit must contain the minimal production/configuration change and its regression test together whenever a test is applicable. Do not bundle unrelated fixes.
+4. Never silence a failure by disabling, weakening, excluding, or suppressing a check/rule, or by adding an unjustified exception.
+5. If two consecutive corrective attempts for the same problem fail, stop editing. Re-observe and re-diagnose from fresh evidence, then present the user with evidence-based options, including rollback to the last known-good version. Do not attempt a third fix until the user explicitly chooses an option.
+6. Do not add a feature or start the next phase while any required CI check is red or pending. Keep the current phase open until all required checks pass on the exact final PR head and the user approves it.
+7. No merge, phase transition, or scope expansion without explicit user approval.

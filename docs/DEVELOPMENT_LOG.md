@@ -100,3 +100,10 @@
 
 
 - ODRCA follow-up: Post-write verification caught an accidentally duplicated Semgrep version suffix (`semgrep==1.190.0==1.190.0`) before relying on the queued run. Corrected the workflow command to exactly `python -m pip install --disable-pip-version-check semgrep==1.190.0` in commit `a63450cc4cbf06fba2154e21021b982cb7784046`. A fresh CI run on the corrected final PR head is required; the earlier queued run may reference the superseded head and must not be treated as final evidence.
+
+## 2026-12-24 — Change-control / anti-patch rules adopted
+- User explicitly approved recording the anti-patch rules. Added the mandatory rules to `AGENTS.md` and `docs/PROGRESS.md`: search all usages before API/name changes; run checks before push or disclose why unavailable; one root cause per corrective commit with regression test; never weaken checks; stop after two consecutive failed attempts on the same issue and present evidence-based options including rollback; no feature work while required CI is red/pending.
+- This is a documentation-only policy commit. No application source, CI workflow, Semgrep findings/rules, or phase scope was changed in this entry.
+- State at inspection: PR #1 is open and unmerged; Phase 0 remains in progress/unapproved; Phase 1 remains not started.
+- ODRCA stop condition: Semgrep version pinning had a failed intermediate edit (duplicated version suffix) followed by a corrective edit. The latest checked workflow text at parent `2ca9b19dc82f8e5aba22633c6236daf5eb4350d2` contains the exact install pin `semgrep==1.190.0` and retains `--error`. Because the same pinning task required a second corrective attempt, no further edits to that workflow or Semgrep configuration will be made in this session. Fresh CI evidence on the final head is required before declaring the pin validated in execution.
+- Local Gradle/Android checks were not run in this environment. No task was checked off and no phase completion is claimed.
