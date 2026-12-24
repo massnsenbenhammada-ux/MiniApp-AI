@@ -19,11 +19,11 @@ This file is the authoritative project roadmap and completion tracker. Read `AGE
 - User reviews and approves the phase after successful GitHub Actions checks.
 
 Tasks:
-- [ ] Create and maintain `AGENTS.md` with mandatory workflow, safety, testing, and documentation rules.
-- [ ] Create this `docs/PROGRESS.md` with all phases, tasks, and acceptance criteria.
-- [ ] Create `docs/ARCHITECTURE.md` describing the minimal V1 architecture and data boundaries.
-- [ ] Create `docs/TEST_PLAN.md` with unit, UI, fixture, failure, and manual-device tests.
-- [ ] Create `docs/DEVELOPMENT_LOG.md` and record the initial repository bootstrap.
+- [x] ~~Create and maintain `AGENTS.md` with mandatory workflow, safety, testing, and documentation rules.~~
+- [x] ~~Create this `docs/PROGRESS.md` with all phases, tasks, and acceptance criteria.~~
+- [x] ~~Create `docs/ARCHITECTURE.md` describing the minimal V1 architecture and data boundaries.~~
+- [x] ~~Create `docs/TEST_PLAN.md` with unit, UI, fixture, failure, and manual-device tests.~~
+- [x] ~~Create `docs/DEVELOPMENT_LOG.md` and record the initial repository bootstrap.~~
 - [ ] Create the minimal Kotlin Android project targeting Android 15 (API 35).
 - [ ] Configure Gradle wrapper and dependency/plugin versions using verified stable releases.
 - [ ] Add baseline GitHub Actions workflow for build, ktlint, detekt, Android Lint, unit tests, Kover, CodeQL, secret scanning, and dependency checks.
