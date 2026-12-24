@@ -4,7 +4,9 @@ import android.content.Context
 import org.json.JSONArray
 import org.json.JSONObject
 
-class InspectionStore(context: Context) {
+class InspectionStore(
+    context: Context,
+) {
     private val preferences =
         context.applicationContext.getSharedPreferences(PREFERENCES_NAME, Context.MODE_PRIVATE)
 
@@ -48,8 +50,9 @@ class InspectionStore(context: Context) {
             val elements =
                 (0 until elementsJson.length()).mapNotNull { elementIndex ->
                     val element = elementsJson.optJSONObject(elementIndex) ?: return@mapNotNull null
-                    val text = element.optString("text").takeIf(String::isNotBlank)
-                        ?: return@mapNotNull null
+                    val text =
+                        element.optString("text").takeIf(String::isNotBlank)
+                            ?: return@mapNotNull null
                     InspectionElement(
                         text = text,
                         type = element.optString("type", "unknown"),
