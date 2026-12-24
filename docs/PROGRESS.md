@@ -21,7 +21,7 @@ This file is the authoritative project roadmap and completion tracker. Read `AGE
 - Work on one phase at a time; do not proceed to the next phase without user approval.
 
 ## Phase 0 — Project foundation
-**Status:** Completed and merged on 2026-12-24; merge commit `ac5d4549113ee1d333b506f978c33479757f9f09` (PR #1). CI before merge passed 8/8 on final PR head `dcf680607f97526596492ebef4fc860f52b93e6d`; post-merge CI run #51612062719 also completed 8/8 PASS on exact `main` merge SHA `ac5d4549113ee1d333b506f978c33479757f9f09`.  
+**Status:** Completed and merged on 2026-12-24; merge commit `ac5d4549113ee1d333b506f978c33479757f9f09` (PR #1). CI before merge passed 8/8 on final PR head `dcf680607f97526596492ebef4fc860f52b93e6d`; post-merge CI run #51612062719 also completed 8/8 PASS on exact `main` merge SHA `ac5d4549113ee1d333b506f978c33479757f9f09`.
 **Acceptance criteria:**
 - Repository conventions and safety constraints are documented.
 - Android project builds in GitHub Actions.
@@ -40,32 +40,36 @@ Tasks:
 - [x] ~~Verify a clean GitHub Actions run on the exact phase commit/PR head: run #51610792686, all 8/8 jobs PASS on `6c4d11bfaf54d26d2346dd7436fdae90bfb14ab4`. A fresh run is required after this documentation update before merge.~~
 - [x] ~~Obtain explicit user approval for Phase 0; user approved merge after all eight checks pass (2026-12-24).~~
 
-Implementation submission (2026-12-24): Android/Kotlin scaffold, Gradle 9.9.4 wrapper, one JUnit test, and baseline GitHub Actions were added in PR #1 at commit `d4598d60c57bbbefd4ba0f7e86b4122664445cc5`. All implementation and CI-verification tasks remain unchecked pending a passing run on the final PR head. The first CI attempt (#51578155510) exposed two environment/configuration failures; the workflow was corrected and now documents the unavailable GitHub Dependency Review feature. The next run (#51578433079) confirmed the Kotlin build-script failure: Kotlin 2.5 treats `kotlinOptions.jvmTarget` as a deprecated-with-error API. Replaced it with the typed `kotlin.compilerOptions.jvmTarget` DSL in commit `1a7dab87b3ecaa6a56e03046b29071def24a2f83`. A fresh run was queued on that commit; all implementation and CI-verification tasks remain unchecked until it passes. The latest observed run (#51579071310, head `f1dbec5f9dfae19a2310095abd45942db5cc7c03`) passed runtime dependency resolution but failed test dependency resolution: `testDebugRuntimeClasspath` did not exist. Logs also showed AGP 9 built-in Kotlin / legacy Kotlin Android plugin conflicts. Root cause: the selected Kotlin Gradle Plugin 2.5.0 support matrix ends at AGP 9.4.1 and Gradle 9.8.1, while this branch used AGP 9.5.3 and Gradle 9.9.4. Corrected to the compatible AGP 8.11.1 + Kotlin 2.2.21 + Gradle 8.13 baseline and JDK 17; removed obsolete AGP 9 flags. Fix commits: `fd542cedddbc8b4b8d1b9dcc37eb0d0a681ed533`, `c9e25cc1061f743825c68c9fc6604623e0f035ce`, `7f2f6fc83acf2bd2ea3ad9336c67dd0d0ec8bb4e`, `6d8c9c373c4f2ef0c092072fc431cf08b4f5028c`. Awaiting a new Actions run on the updated head. All implementation/CI tasks remain unchecked. Phase 0 remains unapproved.
+Implementation submission (2026-12-24): Android/Kotlin scaffold, Gradle 9.9.4 wrapper, one JUnit test, and baseline GitHub Actions were added in PR #1 at commit `d4598d60c57bbbefd4ba0f7e86b4122664445cc5`. All implementation and CI-verification tasks remain unchecked pending a passing run on the final PR head. The first CI attempt (#51578155510) exposed two environment/configuration failures; the workflow was corrected and now documents the unavailable GitHub Dependency Review feature. The next run (#51578433079) confirmed the Kotlin build-script failure: Kotlin 2.5 treats `kotlinOptions.jvmTarget` as a deprecated-with-error API. Replaced it with the typed `kotlin.compilerOptions.jvmTarget` DSL in commit `1a7dab87b3ecaa6a56e03046b29071def24a2f83`. A fresh run was queued on that commit; all implementation and CI tasks remain unchecked until it passes. The latest observed run (#51579071310, head `f1dbec5f9dfae19a2310095abd45942db5cc7c03`) passed runtime dependency resolution but failed test dependency resolution: `testDebugRuntimeClasspath` did not exist. Logs also showed AGP 9 built-in Kotlin / legacy Kotlin Android plugin conflicts. Root cause: the selected Kotlin Gradle Plugin 2.5.0 support matrix ends at AGP 9.4.1 and Gradle 9.8.1, while this branch used AGP 9.5.3 and Gradle 9.9.4. Corrected to the compatible AGP 8.11.1 + Kotlin 2.2.21 + Gradle 8.13 baseline and JDK 17; removed obsolete AGP 9 flags. Fix commits: `fd542cedddbc8b4b8d1b9dcc37eb0d0a681ed533`, `c9e25cc1061f743825c68c9fc6604623e0f035ce`, `7f2f6fc83acf2bd2ea3ad9336c67dd0d0ec8bb4e`, `6d8c9c373c4f2ef0c092072fc431cf08b4f5028c`. Awaiting a new Actions run on the updated head. All implementation/CI tasks remain unchecked. Phase 0 remains unapproved.
 
 Completion record: Phase 0 approved by the user on 2026-12-24. The implementation and CI tasks above are evidenced by PR #1 and run #51610792686 (8/8 PASS) on commit `6c4d11bfaf54d26d2346dd7436fdae90bfb14ab4`. A documentation-only follow-up commit requires a fresh complete run on its exact head before merge. Phase 1 remains not started.
 
 ## Phase 1 — Read-only Telegram Mini App Inspector
-**Status:** Approved in reduced scope; implementation in progress on `feature/phase1-telegram-readonly-notification-scan`. No merge authorized.
-**Approved scope (2026-12-24):** inspect only the official Telegram Android package (`org.telegram.messenger`), and only when the active Telegram accessibility tree exposes a WebView subtree. The user initiates each inspection from an action button in an app notification while Telegram is foregrounded. Extract visible text, element class/type, and clickable state only. Exclude editable/password/sensitive nodes. Keep a bounded local history with a clear-history control.
+**Status:** On-device manual validation passed on 2026-12-24; PR #2 is awaiting documentation update CI and merge. User explicitly authorized merge after CI passes. Phase 2 is not authorized and must not start.
+**Approved scope (2026-12-24):** inspect only the official Telegram Android package (`org.telegram.messenger`), and only when the active Telegram tree exposes a WebView subtree. The user initiates each inspection from an action button in an app notification while Telegram is foregrounded. Extract visible text, element class/type, and clickable state only. Exclude editable/password/sensitive nodes. Keep a bounded local history with a clear-history control.
 **Explicit exclusions:** no clicks, gestures, text entry, OCR, screenshots, network upload, bot launch, payment/wallet inspection, or UI redesign.
-**Important validation boundary:** package + WebView gating is a conservative technical proxy, not proof that every WebView is a Telegram Mini App. Device testing must verify the actual Telegram tree; inaccessible/ambiguous trees fail closed.
-  
+**Important validation boundary:** package + WebView gating is a conservative technical proxy, not proof that every WebView is a Telegram Mini App. Device testing verified the observed Mini App tree on the test phone; do not generalize this to every Telegram version or Mini App.
+
 **Acceptance criteria:**
 - User can enable the AccessibilityService through Android Settings.
 - Service observes the active window and extracts only permitted, non-sensitive accessibility metadata.
 - No click, gesture, text entry, or other UI action is performed.
 - Logs are local, bounded, redacted, and inspectable in the app.
 - Unit/instrumentation tests cover empty trees, missing labels, duplicate nodes, service shutdown, and sensitive-field redaction.
-- Manual test on the target phone confirms what Telegram Mini App exposes to AccessibilityService.
+- Manual test on a physical Android 15 phone confirms what Telegram Mini App exposes to AccessibilityService.
 
 Tasks:
-- [ ] Request Android notification permission and provide an ongoing notification with a user-triggered “Scan Telegram” action.
-- [ ] Register a narrowly scoped AccessibilityService for `org.telegram.messenger`; never inspect another package.
-- [ ] Accept scan requests only while Telegram is the active package and a WebView subtree is exposed; otherwise return a safe “not in supported Mini App view” result.
-- [ ] Traverse only the exposed WebView subtree with depth/node/text limits; extract visible text, class/type, and clickable flag.
-- [ ] Exclude editable/password fields and nodes with sensitive labels/identifiers; never persist excluded values.
-- [ ] Store bounded, local-only inspection history and provide a clear-history action.
-- [ ] Add unit/Robolectric tests for package gating, WebView gating, traversal limits, sensitive-field exclusion, empty trees, and clear-history behavior.
-- [ ] Document and perform manual Telegram Mini App validation on Infinix HOT 60i / Android 15; verify no UI actions occur.
-- [ ] Keep all implementation and CI checks green on the exact PR head; deliver APK for user testing. Do not merge before explicit user approval.
+- [x] ~~Request Android notification permission and provide an ongoing notification with a user-triggered “Scan Telegram” action.~~
+- [x] ~~Register a narrowly scoped AccessibilityService for `org.telegram.messenger`; never inspect another package.~~
+- [x] ~~Accept scan requests only while Telegram is the active package and a WebView subtree is exposed; otherwise return a safe “not in supported Mini App view” result.~~
+- [x] ~~Traverse only the exposed WebView subtree with depth/node/text limits; extract visible text, class/type, and clickable flag.~~
+- [x] ~~Exclude editable/password fields and nodes with sensitive labels/identifiers; never persist excluded values.~~
+- [x] ~~Store bounded, local-only inspection history and provide a clear-history action.~~
+- [x] ~~Add unit/Robolectric tests for package gating, WebView gating, traversal limits, sensitive-field exclusion, empty trees, and clear-history behavior.~~
+- [x] ~~Document and perform manual Telegram Mini App validation on a physical Android 15 phone. The service read 112 elements, including text and button metadata; this is observation only, not button activation.~~
+- [ ] Keep all implementation and CI checks green on the exact final PR head; deliver APK for user testing. Current pre-documentation CI run #51621220012 passed 8/8 on head `785cc4250cef460902c824d7c25ec265d6b3e374`; documentation changes require a new complete run on the resulting final head before merge.
+- [ ] Merge PR #2 after the fresh final-head CI passes. User authorized merge on 2026-12-24. No merge before that evidence.
 
+**Installation note (2026-12-24):** APK installation required temporarily disabling Google Play Protect and allowing the app's restricted settings. This records the observed installation friction only; it does not imply these protections should remain disabled. Re-enable Play Protect after installation. No account name, username, personal identifier, or personal content is recorded here.
+
+**Device-test result (2026-12-24):** On a physical Android 15 phone, the service successfully read 112 elements from the Telegram Mini App accessibility WebView, including visible text and button metadata. The app remained observational/read-only; button metadata was read, not clicked. No user identity or personal data is included in this record.
