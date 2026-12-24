@@ -6,6 +6,6 @@ import org.junit.Test
 class FoundationStatusTest {
     @Test
     fun messageReturnsExpectedFoundationState() {
-        assertEquals("MiniApp AI foundation is ready", FoundationStatus.message())
+        assertEquals("MiniApp AI foundation is ready", FoundationStatus.MESSAGE)
     }
 }
