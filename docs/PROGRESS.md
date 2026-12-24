@@ -1,0 +1,142 @@
+# MiniApp AI — Progress Tracker
+
+This file is the authoritative project roadmap and completion tracker. Read `AGENTS.md` and this file before every work session.
+
+## Tracking rules
+- A task may be marked `[x] ~~task~~` only after implementation and its stated evidence exist.
+- A phase may be marked complete/struck through only after its GitHub Actions checks pass and the user explicitly approves the phase.
+- Never delete completed tasks. Reopen regressions as `[ ] task` and record the dated reason and evidence.
+- Record completion date and commit SHA or PR number for every completed phase.
+- Update this file and `docs/DEVELOPMENT_LOG.md` at the end of each work session.
+- Work on one phase at a time; do not proceed to the next phase without user approval.
+
+## Phase 0 — Project foundation
+**Status:** In progress  
+**Acceptance criteria:**
+- Repository conventions and safety constraints are documented.
+- Android project builds in GitHub Actions.
+- CI runs the agreed static checks and tests, with unavailable checks explicitly documented.
+- User reviews and approves the phase after successful GitHub Actions checks.
+
+Tasks:
+- [ ] Create and maintain `AGENTS.md` with mandatory workflow, safety, testing, and documentation rules.
+- [ ] Create this `docs/PROGRESS.md` with all phases, tasks, and acceptance criteria.
+- [ ] Create `docs/ARCHITECTURE.md` describing the minimal V1 architecture and data boundaries.
+- [ ] Create `docs/TEST_PLAN.md` with unit, UI, fixture, failure, and manual-device tests.
+- [ ] Create `docs/DEVELOPMENT_LOG.md` and record the initial repository bootstrap.
+- [ ] Create the minimal Kotlin Android project targeting Android 15 (API 35).
+- [ ] Configure Gradle wrapper and dependency/plugin versions using verified stable releases.
+- [ ] Add baseline GitHub Actions workflow for build, ktlint, detekt, Android Lint, unit tests, Kover, CodeQL, secret scanning, and dependency checks.
+- [ ] Verify a clean GitHub Actions run on the exact phase commit/PR head.
+- [ ] Obtain explicit user approval for Phase 0.
+
+Completion record: not complete; no phase approval or passing CI evidence yet.
+
+## Phase 1 — Read-only Screen Inspector
+**Status:** Not started  
+**Acceptance criteria:**
+- User can enable the AccessibilityService through Android Settings.
+- Service observes the active window and extracts only permitted, non-sensitive accessibility metadata.
+- No click, gesture, text entry, or other UI action is performed.
+- Logs are local, bounded, redacted, and inspectable in the app.
+- Unit/instrumentation tests cover empty trees, missing labels, duplicate nodes, service shutdown, and sensitive-field redaction.
+- Manual test on the target phone confirms what Telegram Mini App exposes to AccessibilityService.
+
+Tasks:
+- [ ] Implement minimal Arabic RTL / English inspector screen and service status.
+- [ ] Declare a narrowly scoped AccessibilityService configuration and user-facing disclosure.
+- [ ] Implement safe accessibility-tree traversal with depth/node limits.
+- [ ] Extract visible text/description, class, bounds, clickable/enabled flags, and package/window metadata where available.
+- [ ] Exclude password and sensitive input contents; redact potentially sensitive text from logs.
+- [ ] Add bounded local inspection history and clear-history control.
+- [ ] Add unit tests for extraction, limits, redaction, empty and duplicate nodes.
+- [ ] Add instrumentation/manual verification steps for Telegram Mini App accessibility exposure.
+- [ ] Demonstrate 20 read-only inspections without any UI interaction.
+
+## Phase 2 — Telegram launch and single-bot setup
+**Status:** Not started  
+**Acceptance criteria:**
+- User configures one explicitly permitted bot using a validated Telegram link/username.
+- App opens the intended bot and user manually launches its Mini App if Telegram requires it.
+- No Telegram credentials, session tokens, or bot secrets are collected or stored.
+- Unsupported/deep-link failures are reported safely.
+
+Tasks:
+- [ ] Add bot-link validation and allowlist confirmation.
+- [ ] Implement Telegram launch using supported Android intents/deep links.
+- [ ] Detect whether Telegram is installed and handle fallback safely.
+- [ ] Document bot terms/permission review before enabling inspection.
+- [ ] Verify the selected bot and Mini App manually on device.
+
+## Phase 3 — Screen recognition and optional OCR fallback
+**Status:** Not started  
+**Acceptance criteria:**
+- Accessibility metadata remains the primary source.
+- OCR is invoked only when accessibility data is insufficient and user has enabled it.
+- Arabic OCR uses a verified Tesseract integration and tested Arabic language data.
+- Recognition fixtures are sanitized and deterministic; uncertainty yields no action.
+
+Tasks:
+- [ ] Define evidence-based conditions that trigger OCR fallback.
+- [ ] Verify Tesseract Android library, license, maintenance, and Arabic traineddata provenance before adoption.
+- [ ] Implement OCR adapter behind a small interface only if Phase 1 evidence requires it.
+- [ ] Add sanitized Arabic/English screenshot fixtures and recognition tests.
+- [ ] Evaluate OpenCV only if a documented image-processing requirement cannot be met more simply.
+
+## Phase 4 — Daily reward button detection
+**Status:** Not started  
+**Acceptance criteria:**
+- Detector identifies the intended daily-reward candidate from accessibility evidence.
+- Missing, ambiguous, or duplicate candidates are reported without interaction.
+- Test fixtures cover layout/text variations and false positives.
+- No click is implemented in this phase.
+
+Tasks:
+- [ ] Define the daily-reward element contract and allowed labels/semantics with the user.
+- [ ] Implement deterministic candidate scoring and ambiguity thresholds.
+- [ ] Add positive, negative, missing, and duplicate-target fixtures.
+- [ ] Validate 20 consecutive detections on the permitted test Mini App with zero interaction.
+
+## Phase 5 — User-approved single interaction and result verification
+**Status:** Not started  
+**Acceptance criteria:**
+- User sees the exact target and approves each interaction.
+- Interaction is unavailable for ads, CAPTCHA, wallet/payment, or prohibited bot flows.
+- A single approved daily-reward action is performed only when target identity is unambiguous.
+- Result is verified from fresh post-action evidence; otherwise status is unknown and app stops.
+
+Tasks:
+- [ ] Add explicit target preview and one-time approval UI.
+- [ ] Implement a narrowly scoped single-action adapter with fail-safe guards.
+- [ ] Add duplicate/stale-node and changed-screen protections.
+- [ ] Verify success from fresh accessibility evidence; never infer success from a click alone.
+- [ ] Add ODRCA regression tests for interaction failures.
+
+## Phase 6 — Reliability and device validation
+**Status:** Not started  
+**Acceptance criteria:**
+- Failure scenarios stop safely and are observable.
+- Manual validation documents battery, memory, and service behavior on the target phone.
+- No unsupported background execution assumptions are made.
+
+Tasks:
+- [ ] Test network loss, app/window changes, service stop/restart, missing target, duplicate target, and stale node.
+- [ ] Measure memory and battery during a defined inspection session.
+- [ ] Test on Infinix HOT 60i / Android 15 and record OS/build details.
+- [ ] Review accessibility disclosure, permissions, privacy, and data retention.
+
+## Phase 7 — Release packaging and maintenance
+**Status:** Not started  
+**Acceptance criteria:**
+- Reproducible CI build and documented APK artifact.
+- Release signing secrets are protected and never committed.
+- User approves release scope and known limitations.
+
+Tasks:
+- [ ] Configure release signing only after secure GitHub Secrets setup and explicit approval.
+- [ ] Produce and verify APK artifact from a passing CI run.
+- [ ] Document installation, accessibility setup, privacy, limitations, and rollback.
+- [ ] Tag the approved V1 release.
+
+## Reopened tasks / regressions
+None recorded.
