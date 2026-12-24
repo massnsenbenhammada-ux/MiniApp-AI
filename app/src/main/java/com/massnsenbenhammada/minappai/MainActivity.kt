@@ -27,18 +27,18 @@ class MainActivity : Activity() {
         val content =
             LinearLayout(this).apply {
                 orientation = LinearLayout.VERTICAL
-                setPadding(32, 32, 32, 32)
+                setPadding(CONTENT_PADDING_PX, CONTENT_PADDING_PX, CONTENT_PADDING_PX, CONTENT_PADDING_PX)
             }
         statusView =
             TextView(this).apply {
                 text = FoundationStatus.MESSAGE
-                textSize = 18f
+                textSize = STATUS_TEXT_SIZE_SP
                 tag = "foundation-status"
             }
         historyView =
             TextView(this).apply {
-                textSize = 14f
-                setPadding(0, 24, 0, 0)
+                textSize = HISTORY_TEXT_SIZE_SP
+                setPadding(0, HISTORY_TOP_PADDING_PX, 0, 0)
             }
 
         content.addView(statusView)
@@ -98,7 +98,7 @@ class MainActivity : Activity() {
     }
 
     private fun requestNotificationPermission() {
-        if (Build.VERSION.SDK_INT >= 33 && !hasNotificationPermission()) {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU && !hasNotificationPermission()) {
             requestPermissions(
                 arrayOf(Manifest.permission.POST_NOTIFICATIONS),
                 NOTIFICATION_PERMISSION_REQUEST,
@@ -109,13 +109,13 @@ class MainActivity : Activity() {
     }
 
     private fun hasNotificationPermission(): Boolean =
-        Build.VERSION.SDK_INT < 33 ||
+        Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU ||
             checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) ==
             PackageManager.PERMISSION_GRANTED
 
     private fun refreshHistory() {
         val store = InspectionStore(this)
-        val records = store.load().takeLast(3)
+        val records = store.load().takeLast(HISTORY_RECORDS_TO_SHOW)
         val history =
             if (records.isEmpty()) {
                 "لا يوجد سجل فحص محلي."
@@ -123,7 +123,7 @@ class MainActivity : Activity() {
                 records.joinToString("\n\n") { record ->
                     val timestamp = DateFormat.getDateTimeInstance().format(Date(record.timestamp))
                     val elements =
-                        record.elements.take(40).joinToString("\n") { element ->
+                        record.elements.take(HISTORY_ELEMENTS_TO_SHOW).joinToString("\n") { element ->
                             element.type + " | قابل للنقر: " + element.clickable + " | " + element.text
                         }
                     timestamp + "\n" + if (elements.isBlank()) "لم يُستخرج نص ظاهر." else elements
@@ -171,5 +171,11 @@ class MainActivity : Activity() {
 
     companion object {
         private const val NOTIFICATION_PERMISSION_REQUEST = 4103
+        private const val CONTENT_PADDING_PX = 32
+        private const val HISTORY_TOP_PADDING_PX = 24
+        private const val STATUS_TEXT_SIZE_SP = 18f
+        private const val HISTORY_TEXT_SIZE_SP = 14f
+        private const val HISTORY_RECORDS_TO_SHOW = 3
+        private const val HISTORY_ELEMENTS_TO_SHOW = 40
     }
 }

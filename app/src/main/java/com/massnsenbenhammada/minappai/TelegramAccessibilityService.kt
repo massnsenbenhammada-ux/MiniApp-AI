@@ -39,39 +39,45 @@ class TelegramAccessibilityService : AccessibilityService() {
     private fun scanActiveTelegramWindow() {
         val root = rootInActiveWindow
         if (root == null) {
-            InspectionStore(this).setStatus("لم يتم الفحص: لا توجد نافذة نشطة قابلة للقراءة.")
-            return
-        }
-
-        try {
-            val packageName = root.packageName?.toString()
-            if (packageName != TelegramInspectionPolicy.TELEGRAM_PACKAGE) {
-                InspectionStore(this).setStatus("لم يتم الفحص: يجب أن تكون داخل Telegram.")
-                return
+            InspectionStore(this).setStatus(NO_ACTIVE_WINDOW_STATUS)
+        } else {
+            try {
+                inspectRoot(root)
+            } finally {
+                recycleNode(root)
             }
+        }
+    }
 
+    private fun inspectRoot(root: AccessibilityNodeInfo) {
+        val packageName = root.packageName?.toString()
+        if (packageName != TelegramInspectionPolicy.TELEGRAM_PACKAGE) {
+            InspectionStore(this).setStatus(TELEGRAM_REQUIRED_STATUS)
+        } else {
             val webView = findWebView(root, 0, intArrayOf(0))
             if (webView == null) {
-                InspectionStore(this).setStatus(
-                    "لم يتم الفحص: لم تظهر شجرة Mini App من نوع WebView في Telegram.",
-                )
-                return
-            }
-
-            try {
-                val snapshot = snapshot(webView, 0, intArrayOf(0))
-                val elements = TelegramInspectionPolicy.extract(packageName, snapshot)
-                if (elements == null) {
-                    InspectionStore(this).setStatus("لم يتم الفحص: تعذر التحقق من نافذة Mini App.")
-                    return
+                InspectionStore(this).setStatus(MINI_APP_REQUIRED_STATUS)
+            } else {
+                try {
+                    inspectWebView(packageName, webView)
+                } finally {
+                    recycleNode(webView)
                 }
-                InspectionStore(this).append(elements)
-                InspectionStore(this).setStatus("اكتمل الفحص: " + elements.size + " عنصر.")
-            } finally {
-                recycleNode(webView)
             }
-        } finally {
-            recycleNode(root)
+        }
+    }
+
+    private fun inspectWebView(
+        packageName: String,
+        webView: AccessibilityNodeInfo,
+    ) {
+        val nodeSnapshot = snapshot(webView, 0, intArrayOf(0))
+        val elements = TelegramInspectionPolicy.extract(packageName, nodeSnapshot)
+        if (elements == null) {
+            InspectionStore(this).setStatus("لم يتم الفحص: تعذر التحقق من نافذة Mini App.")
+        } else {
+            InspectionStore(this).append(elements)
+            InspectionStore(this).setStatus("اكتمل الفحص: " + elements.size + " عنصر.")
         }
     }
 
@@ -80,27 +86,33 @@ class TelegramAccessibilityService : AccessibilityService() {
         depth: Int,
         visited: IntArray,
     ): AccessibilityNodeInfo? {
-        if (depth > TelegramInspectionPolicy.MAX_DEPTH ||
-            visited[0] >= TelegramInspectionPolicy.MAX_SEARCH_NODES
+        var match: AccessibilityNodeInfo? = null
+        if (depth <= TelegramInspectionPolicy.MAX_DEPTH &&
+            visited[0] < TelegramInspectionPolicy.MAX_SEARCH_NODES
         ) {
-            return null
-        }
-        visited[0] += 1
-        if (node.className?.toString()?.contains("webview", ignoreCase = true) == true) {
-            return AccessibilityNodeInfo.obtain(node)
-        }
-
-        for (index in 0 until node.childCount) {
-            val child = node.getChild(index) ?: continue
-            val match =
-                try {
-                    findWebView(child, depth + 1, visited)
-                } finally {
-                    recycleNode(child)
+            visited[0] += 1
+            if (node.className?.toString()?.contains("webview", ignoreCase = true) == true) {
+                match = AccessibilityNodeInfo.obtain(node)
+            } else {
+                var index = 0
+                while (index < node.childCount &&
+                    match == null &&
+                    visited[0] < TelegramInspectionPolicy.MAX_SEARCH_NODES
+                ) {
+                    val child = node.getChild(index)
+                    if (child != null) {
+                        match =
+                            try {
+                                findWebView(child, depth + 1, visited)
+                            } finally {
+                                recycleNode(child)
+                            }
+                    }
+                    index += 1
                 }
-            if (match != null) return match
+            }
         }
-        return null
+        return match
     }
 
     private fun snapshot(
@@ -115,6 +127,27 @@ class TelegramAccessibilityService : AccessibilityService() {
         }
         visited[0] += 1
 
+        val metadata = readNodeMetadata(node)
+        val children =
+            if (metadata.sensitive) {
+                emptyList()
+            } else {
+                snapshotChildren(node, depth, visited)
+            }
+        return AccessibilityNodeSnapshot(
+            className = metadata.className,
+            text = metadata.text,
+            contentDescription = metadata.contentDescription,
+            viewIdResourceName = metadata.viewIdResourceName,
+            editable = metadata.editable,
+            password = metadata.password,
+            clickable = metadata.clickable,
+            sensitive = metadata.sensitive,
+            children = children,
+        )
+    }
+
+    private fun readNodeMetadata(node: AccessibilityNodeInfo): NodeMetadata {
         val className = node.className?.toString().orEmpty()
         val editable = node.isEditable
         val password = node.isPassword
@@ -131,21 +164,7 @@ class TelegramAccessibilityService : AccessibilityService() {
                 candidateText,
                 candidateDescription,
             )
-
-        val children = mutableListOf<AccessibilityNodeSnapshot>()
-        if (!sensitive && depth < TelegramInspectionPolicy.MAX_DEPTH) {
-            for (index in 0 until node.childCount) {
-                if (visited[0] >= TelegramInspectionPolicy.MAX_NODES) break
-                val child = node.getChild(index) ?: continue
-                try {
-                    snapshot(child, depth + 1, visited)?.let(children::add)
-                } finally {
-                    recycleNode(child)
-                }
-            }
-        }
-
-        return AccessibilityNodeSnapshot(
+        return NodeMetadata(
             className = className,
             text = if (sensitive) null else candidateText,
             contentDescription = if (sensitive) null else candidateDescription,
@@ -154,8 +173,30 @@ class TelegramAccessibilityService : AccessibilityService() {
             password = password,
             clickable = node.isClickable,
             sensitive = sensitive,
-            children = children,
         )
+    }
+
+    private fun snapshotChildren(
+        node: AccessibilityNodeInfo,
+        depth: Int,
+        visited: IntArray,
+    ): List<AccessibilityNodeSnapshot> {
+        val children = mutableListOf<AccessibilityNodeSnapshot>()
+        if (depth < TelegramInspectionPolicy.MAX_DEPTH) {
+            var index = 0
+            while (index < node.childCount && visited[0] < TelegramInspectionPolicy.MAX_NODES) {
+                val child = node.getChild(index)
+                if (child != null) {
+                    try {
+                        snapshot(child, depth + 1, visited)?.let(children::add)
+                    } finally {
+                        recycleNode(child)
+                    }
+                }
+                index += 1
+            }
+        }
+        return children
     }
 
     @Suppress("DEPRECATION")
@@ -163,7 +204,24 @@ class TelegramAccessibilityService : AccessibilityService() {
         node.recycle()
     }
 
+    private data class NodeMetadata(
+        val className: String,
+        val text: String?,
+        val contentDescription: String?,
+        val viewIdResourceName: String?,
+        val editable: Boolean,
+        val password: Boolean,
+        val clickable: Boolean,
+        val sensitive: Boolean,
+    )
+
     companion object {
+        private const val SCAN_REQUEST_DELAY_MILLIS = 450L
+        private const val NO_ACTIVE_WINDOW_STATUS = "لم يتم الفحص: لا توجد نافذة نشطة قابلة للقراءة."
+        private const val TELEGRAM_REQUIRED_STATUS = "لم يتم الفحص: يجب أن تكون داخل Telegram."
+        private const val MINI_APP_REQUIRED_STATUS =
+            "لم يتم الفحص: لم تظهر شجرة Mini App من نوع WebView في Telegram."
+
         @Volatile
         private var activeService: TelegramAccessibilityService? = null
 
@@ -171,7 +229,7 @@ class TelegramAccessibilityService : AccessibilityService() {
             val service = activeService ?: return false
             service.mainHandler.postDelayed(
                 { if (activeService === service) service.scanActiveTelegramWindow() },
-                450L,
+                SCAN_REQUEST_DELAY_MILLIS,
             )
             return true
         }

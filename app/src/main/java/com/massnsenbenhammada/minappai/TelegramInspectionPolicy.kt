@@ -53,13 +53,16 @@ object TelegramInspectionPolicy {
         packageName: String?,
         root: AccessibilityNodeSnapshot?,
     ): List<InspectionElement>? {
-        if (packageName != TELEGRAM_PACKAGE || root == null) return null
-
-        val webView = findWebView(root, 0, intArrayOf(0)) ?: return null
-        val result = mutableListOf<InspectionElement>()
-        val visited = intArrayOf(0)
-        collect(webView, 0, visited, result)
-        return result
+        if (packageName == TELEGRAM_PACKAGE && root != null) {
+            val webView = findWebView(root, 0, intArrayOf(0))
+            if (webView != null) {
+                val result = mutableListOf<InspectionElement>()
+                val visited = intArrayOf(0)
+                collect(webView, 0, visited, result)
+                return result
+            }
+        }
+        return null
     }
 
     private fun findWebView(
@@ -67,15 +70,20 @@ object TelegramInspectionPolicy {
         depth: Int,
         visited: IntArray,
     ): AccessibilityNodeSnapshot? {
-        if (depth > MAX_DEPTH || visited[0] >= MAX_SEARCH_NODES) return null
-        visited[0] += 1
-        if (node.className.contains("webview", ignoreCase = true)) return node
-
-        for (child in node.children) {
-            val match = findWebView(child, depth + 1, visited)
-            if (match != null) return match
+        var match: AccessibilityNodeSnapshot? = null
+        if (depth <= MAX_DEPTH && visited[0] < MAX_SEARCH_NODES) {
+            visited[0] += 1
+            if (node.className.contains("webview", ignoreCase = true)) {
+                match = node
+            } else {
+                var index = 0
+                while (index < node.children.size && match == null && visited[0] < MAX_SEARCH_NODES) {
+                    match = findWebView(node.children[index], depth + 1, visited)
+                    index += 1
+                }
+            }
         }
-        return null
+        return match
     }
 
     private fun collect(

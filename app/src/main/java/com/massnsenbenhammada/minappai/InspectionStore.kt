@@ -61,7 +61,7 @@ class InspectionStore(context: Context) {
     }
 
     fun setStatus(status: String) {
-        preferences.edit().putString(KEY_STATUS, status.take(160)).apply()
+        preferences.edit().putString(KEY_STATUS, status.take(MAX_STATUS_LENGTH)).apply()
     }
 
     fun status(): String = preferences.getString(KEY_STATUS, "لم يبدأ أي فحص بعد") ?: "لم يبدأ أي فحص بعد"
@@ -75,5 +75,6 @@ class InspectionStore(context: Context) {
         private const val KEY_HISTORY = "history"
         private const val KEY_STATUS = "status"
         const val MAX_RECORDS = 20
+        private const val MAX_STATUS_LENGTH = 160
     }
 }
