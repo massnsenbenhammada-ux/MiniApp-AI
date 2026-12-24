@@ -29,7 +29,6 @@ android {
     // Kotlin 2.5 treats the legacy kotlinOptions.jvmTarget property as a compilation error.
     // Keep Java and Kotlin bytecode aligned on JVM 17 using the typed compiler options DSL.
 
-
     testOptions {
         unitTests.isIncludeAndroidResources = true
     }
