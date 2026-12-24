@@ -1,4 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name">MiniApp AI</string>
+    <string name="accessibility_service_label">قراءة Mini App في Telegram فقط</string>
+    <string name="accessibility_service_description">خدمة قراءة فقط. لا تعمل إلا مع تطبيق Telegram الرسمي، ولا تنفذ النقر أو الإيماءات أو إدخال النص. يبدأ كل فحص يدوياً من زر الإشعار.</string>
+    <string name="notification_title">MiniApp AI — فحص Telegram</string>
+    <string name="notification_text">افتح Telegram Mini App ثم اضغط «فحص الآن».</string>
+    <string name="notification_action_scan">فحص الآن</string>
 </resources>

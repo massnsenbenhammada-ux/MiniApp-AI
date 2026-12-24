@@ -1,28 +1,42 @@
 # MiniApp AI — Architecture (V1)
 
-## Scope
-V1 is a foreground, user-supervised Android app. Its first executable capability is a read-only screen inspector. It opens no bot automatically until the user configures an explicitly permitted bot. It performs no clicks in the inspector milestone.
+## Approved Phase 1 reduced scope (2026-12-24)
+- Inspect only the official Telegram Android package `org.telegram.messenger`.
+- The AccessibilityService configuration is package-filtered; the runtime independently checks the active root package.
+- Each scan is explicitly initiated by the user through the “فحص الآن” action in the app's notification. The notification permission is requested at runtime on Android 13+.
+- A scan is accepted only when the active Telegram accessibility tree contains a WebView node. Only that WebView subtree is traversed.
+- The only persisted element fields are visible text (or content description fallback), class/type, and clickable state.
+- Editable/password nodes and nodes identified by sensitive labels or resource IDs are discarded with their subtrees.
+- A maximum depth, node count, and text length bound traversal and storage. History is local-only, limited to 20 scans, and clearable.
+
+## Important platform limitation
+Android's public Accessibility API does not provide a universal, cryptographically reliable “this is a Telegram Mini App” flag. The official Telegram package plus a visible WebView subtree is a conservative gate, but could also match another Telegram WebView surface. The implementation fails closed when either condition is absent. Manual testing must confirm the actual Telegram Mini App tree exposed on the target device; do not claim Mini App exclusivity beyond this gate until verified.
 
 ## Minimal architecture
-- **Presentation (MVVM):** Activity/Compose or Views UI, ViewModel, service status, inspection history.
-- **Accessibility adapter:** Android AccessibilityService receives system events and obtains the active accessibility root when available.
-- **Domain:** platform-independent models and extraction/redaction rules.
-- **Data:** bounded local inspection log; no account credentials, tokens, password contents, wallet/payment data, or unrelated personal content.
+- **Activity:** requests notification permission, opens Android Accessibility settings, and displays the bounded local history with a clear action.
+- **Notification:** ongoing low-importance notification with a single explicit scan action.
+- **Broadcast receiver:** forwards the action only to the in-process AccessibilityService instance.
+- **Accessibility adapter:** reads the active root only after a user action; it never performs actions on the target UI.
+- **Policy:** validates package/WebView presence, excludes sensitive subtrees, and bounds output.
+- **Data:** private SharedPreferences; no network upload, screenshots, credentials, or raw accessibility-tree export.
 
-## Inspection data
-A sanitized element record may contain: package/window identifier, class name, content description, visible non-sensitive text, bounds, clickable/enabled/visible flags, and tree depth. Values from password or sensitive editable fields are never retained. Apply node-count and traversal-depth limits.
+## Data contract
+Each stored element contains exactly:
+- `text`: visible non-sensitive text, or content description when text is absent.
+- `type`: accessibility class name.
+- `clickable`: whether Android marks the element clickable.
+
+No bounds, view IDs, input contents, window titles, account identifiers, or other metadata are persisted. View IDs are read transiently only to detect sensitive controls.
 
 ## Safety boundaries
-- Read-only in Phase 1: no ACTION_CLICK, gestures, text input, or global actions.
-- Fail closed on missing root, stale nodes, duplicate/ambiguous targets, or uncertain state.
-- Do not inspect prohibited bots or flows. No ad clicking, CAPTCHA bypass, wallet/payment access, or automation concealment.
-- Accessibility data is incomplete by design in some WebView/Mini App surfaces; record limitations rather than guessing.
-
-## OCR and image processing
-Accessibility is primary. OCR is deferred until device evidence demonstrates a real gap. If Arabic OCR is required, evaluate Tesseract Android integration and Arabic traineddata provenance before adding a dependency. OpenCV is not included unless a concrete requirement justifies it. No local LLM in V1.
+- Read-only: no `ACTION_CLICK`, gesture dispatch, text entry, global action, or target-app intent.
+- The AccessibilityService observes only the official Telegram package and does not retain event payloads.
+- The scan is user-triggered from the notification; a missing service, non-Telegram root, or missing WebView yields a status message and no scan record.
+- No OCR, screenshots, network requests, bot launch, ad/CAPTCHA handling, wallet/payment inspection, or background automation.
+- Accessibility data can be incomplete in WebViews; inaccessible nodes are reported as unavailable rather than guessed.
 
 ## Android lifecycle
-The app runs in the foreground. AccessibilityService is enabled explicitly by the user in Android Settings and remains subject to Android lifecycle and OEM battery policies. Do not promise reliable hidden/background control.
+The user explicitly enables the AccessibilityService in Android Settings. Android/OEM lifecycle and notification permission settings may affect availability. The notification action is not a foreground-service guarantee; scan execution rechecks the active root after the notification shade closes and fails closed if Telegram is not active.
 
 ## Privacy
-Inspection logs are local, bounded, clearable, and redacted. Do not upload screenshots or accessibility trees. Test fixtures must be synthetic or sanitized.
+History is local, private to the app, bounded to 20 records, and clearable. Editable/password/sensitive-labelled subtrees are discarded before persistence. No screenshots, raw tree dumps, or account secrets are uploaded. Test fixtures are synthetic.
