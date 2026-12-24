@@ -21,7 +21,7 @@ This file is the authoritative project roadmap and completion tracker. Read `AGE
 - Work on one phase at a time; do not proceed to the next phase without user approval.
 
 ## Phase 0 — Project foundation
-**Status:** Completed and merged on 2026-12-24; merge commit `ac5d4549113ee1d333b506f978c33479757f9f09` (PR #1). CI before merge passed 8/8 on final PR head `dcf680607f97526596492ebef4fc860f52b93e6d`; post-merge CI run #51612062719 was still in progress at the start of Phase 1.  
+**Status:** Completed and merged on 2026-12-24; merge commit `ac5d4549113ee1d333b506f978c33479757f9f09` (PR #1). CI before merge passed 8/8 on final PR head `dcf680607f97526596492ebef4fc860f52b93e6d`; post-merge CI run #51612062719 also completed 8/8 PASS on exact `main` merge SHA `ac5d4549113ee1d333b506f978c33479757f9f09`.  
 **Acceptance criteria:**
 - Repository conventions and safety constraints are documented.
 - Android project builds in GitHub Actions.
