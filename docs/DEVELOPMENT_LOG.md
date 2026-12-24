@@ -142,3 +142,10 @@
 - Diagnose / Root Cause: Android requires the launcher activity to be exported so the system launcher can start it. This finding is expected for this entry point; no other activity is declared.
 - Correct: Added a rule-specific `nosemgrep: java.android.security.exported_activity.exported_activity` XML comment immediately above MainActivity, with the launcher requirement documented. The annotation is scoped to this one declaration and does not alter the manifest's exported value or disable the rule.
 - Assure: The next Semgrep CI run must show this exact occurrence suppressed while the rule remains enabled for all other files/components. No local Semgrep run was available.
+
+
+## 2026-12-24 — Android manifest XML comment correction (ODRCA)
+- Observe: Run #51588800261 failed Build APK, Unit tests, Android Lint, and Kover at `:app:processDebugMainManifest`; the manifest merger reported `Error parsing app/src/main/AndroidManifest.xml`.
+- Diagnose / Root Cause: The rule-specific XML comment contained `--` inside the comment body. XML comments cannot contain `--`, making the manifest malformed. This single parse error caused the four job failures.
+- Correct: Reworded only the comment to retain the exact `nosemgrep` rule ID and launcher-activity rationale without the illegal double-hyphen sequence. `android:exported` and the Semgrep rule remain unchanged.
+- Assure: The Android manifest merger/build must validate this XML on the resulting commit. No local Gradle/Android SDK test was run.
