@@ -4,7 +4,7 @@ import android.Manifest
 import android.app.Notification
 import android.app.NotificationChannel
 import android.app.NotificationManager
-import android.app.NotificationManager.IMPORTANCE_LOW
+import android.app.IMPORTANCE_LOW
 import android.app.Notification.Action.Builder as ActionBuilder
 import android.app.Notification.Builder as NotificationBuilder
 import android.app.PendingIntent
