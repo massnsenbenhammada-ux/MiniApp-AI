@@ -21,7 +21,7 @@ This file is the authoritative project roadmap and completion tracker. Read `AGE
 - Work on one phase at a time; do not proceed to the next phase without user approval.
 
 ## Phase 0 — Project foundation
-**Status:** In progress  
+**Status:** Approved; merge pending fresh CI on documentation-updated head  
 **Acceptance criteria:**
 - Repository conventions and safety constraints are documented.
 - Android project builds in GitHub Actions.
@@ -34,15 +34,15 @@ Tasks:
 - [x] ~~Create `docs/ARCHITECTURE.md` describing the minimal V1 architecture and data boundaries.~~
 - [x] ~~Create `docs/TEST_PLAN.md` with unit, UI, fixture, failure, and manual-device tests.~~
 - [x] ~~Create `docs/DEVELOPMENT_LOG.md` and record the initial repository bootstrap.~~
-- [ ] Create the minimal Kotlin Android project targeting Android 15 (API 35).
-- [ ] Configure Gradle wrapper and dependency/plugin versions using verified stable releases.
-- [ ] Add baseline GitHub Actions workflow with separate build/APK artifact, ktlint, detekt, Android Lint, unit-test, and Kover jobs; Semgrep Community Edition and secret scanning; `timeout-minutes: 30` on every job.
-- [ ] Verify a clean GitHub Actions run on the exact phase commit/PR head.
-- [ ] Obtain explicit user approval for Phase 0.
+- [x] ~~Create the minimal Kotlin Android project targeting Android 15 (API 35).~~
+- [x] ~~Configure Gradle wrapper and dependency/plugin versions using verified compatible releases (AGP 8.11.1, Kotlin 2.2.21, Gradle 8.13; ktlint 14.2.0, detekt 2.0.0-alpha.8, Kover 0.9.11).~~
+- [x] ~~Add baseline GitHub Actions workflow with separate build/APK artifact, ktlint, detekt, Android Lint, unit-test, and Kover jobs; Semgrep Community Edition and secret scanning; `timeout-minutes: 30` on every job.~~
+- [x] ~~Verify a clean GitHub Actions run on the exact phase commit/PR head: run #51610792686, all 8/8 jobs PASS on `6c4d11bfaf54d26d2346dd7436fdae90bfb14ab4`. A fresh run is required after this documentation update before merge.~~
+- [x] ~~Obtain explicit user approval for Phase 0; user approved merge after all eight checks pass (2026-12-24).~~
 
 Implementation submission (2026-12-24): Android/Kotlin scaffold, Gradle 9.9.4 wrapper, one JUnit test, and baseline GitHub Actions were added in PR #1 at commit `d4598d60c57bbbefd4ba0f7e86b4122664445cc5`. All implementation and CI-verification tasks remain unchecked pending a passing run on the final PR head. The first CI attempt (#51578155510) exposed two environment/configuration failures; the workflow was corrected and now documents the unavailable GitHub Dependency Review feature. The next run (#51578433079) confirmed the Kotlin build-script failure: Kotlin 2.5 treats `kotlinOptions.jvmTarget` as a deprecated-with-error API. Replaced it with the typed `kotlin.compilerOptions.jvmTarget` DSL in commit `1a7dab87b3ecaa6a56e03046b29071def24a2f83`. A fresh run was queued on that commit; all implementation and CI-verification tasks remain unchecked until it passes. The latest observed run (#51579071310, head `f1dbec5f9dfae19a2310095abd45942db5cc7c03`) passed runtime dependency resolution but failed test dependency resolution: `testDebugRuntimeClasspath` did not exist. Logs also showed AGP 9 built-in Kotlin / legacy Kotlin Android plugin conflicts. Root cause: the selected Kotlin Gradle Plugin 2.5.0 support matrix ends at AGP 9.4.1 and Gradle 9.8.1, while this branch used AGP 9.5.3 and Gradle 9.9.4. Corrected to the compatible AGP 8.11.1 + Kotlin 2.2.21 + Gradle 8.13 baseline and JDK 17; removed obsolete AGP 9 flags. Fix commits: `fd542cedddbc8b4b8d1b9dcc37eb0d0a681ed533`, `c9e25cc1061f743825c68c9fc6604623e0f035ce`, `7f2f6fc83acf2bd2ea3ad9336c67dd0d0ec8bb4e`, `6d8c9c373c4f2ef0c092072fc431cf08b4f5028c`. Awaiting a new Actions run on the updated head. All implementation/CI tasks remain unchecked. Phase 0 remains unapproved.
 
-Completion record: not complete; no phase approval or passing CI evidence yet.
+Completion record: Phase 0 approved by the user on 2026-12-24. The implementation and CI tasks above are evidenced by PR #1 and run #51610792686 (8/8 PASS) on commit `6c4d11bfaf54d26d2346dd7436fdae90bfb14ab4`. A documentation-only follow-up commit requires a fresh complete run on its exact head before merge. Phase 1 remains not started.
 
 ## Phase 1 — Read-only Screen Inspector
 **Status:** Not started  

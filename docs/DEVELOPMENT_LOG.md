@@ -200,3 +200,11 @@
 - Correct: Revert commit `2d65337f95c342be1664c098a197f69950495e1f` by creating a new commit on top of it, restoring `themes.xml` and `MainActivityLaunchTest.kt` to their exact contents at parent `4596c3d760b24f17054e31ee3853b4f99acca8dc`. This preserves the original commit and all history. Record the user's reported white navigation icons as an open known issue in `docs/PROGRESS.md`; do not mark it complete and do not attempt another fix.
 - Assure: the existing runtime light-navigation appearance request from `4596c3d760b24f17054e31ee3853b4f99acca8dc` remains. The next required evidence is a fresh complete 8-job CI run on the revert commit. Do not merge or mark Phase 0 tasks until all eight jobs pass on the exact final head. Phase 1 remains not started.
 - Local Gradle/Android checks were not run in this environment.
+
+
+## 2026-12-24 — Phase 0 approval and eight-gate CI verification (ODRCA)
+- Observe: PR #1 head `6c4d11bfaf54d26d2346dd7436fdae90bfb14ab4`; GitHub Actions run #51610792686 completed successfully on this exact SHA.
+- Assure/evidence: all eight required jobs passed: Unit tests, Kover coverage verification, Build APK, Secret scanning, ktlint, Android Lint, detekt, and Semgrep Community Edition. The build job uploaded the debug APK artifact. The app targets/compiles against API 35; the Gradle wrapper is 8.13 and the verified compatible plugin baseline is AGP 8.11.1 / Kotlin 2.2.21 / ktlint 14.2.0 / detekt 2.0.0-alpha.8 / Kover 0.9.11. Every CI job has a 30-minute timeout and action references are SHA-pinned.
+- Approval: user explicitly authorized Phase 0 merge once all eight checks pass (2026-12-24).
+- Correct/document: marked only the five Phase 0 tasks supported by repository evidence and the passing CI run as complete. Kept the phase pending merge until a fresh run on this documentation-updated PR head passes.
+- Scope guard: PR #1 only; no Phase 1 work started. The Android 15 three-button navigation icon issue remains open and is not marked complete. No manual device verification is claimed. No local Gradle checks were run in this environment.
