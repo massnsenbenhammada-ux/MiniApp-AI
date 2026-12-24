@@ -13,3 +13,14 @@
 - Updated `docs/PROGRESS.md` after verifying the five documentation files exist. Marked only those documentation tasks complete; Phase 0 remains in progress.
 - Progress update commit: `127f1342d5c0d7dc2a3b35026788c0ef7addef5f`.
 - Initial commits were made on `main` because GitHub reported the repository was completely empty and had no base commit from which a feature branch could be created. Future implementation work must use a feature branch.
+
+
+## 2026-12-24 — Phase 0 Android foundation submitted
+- Added a minimal Kotlin Android app targeting compile/target API 35 (Android 15), with no AccessibilityService or screen interaction.
+- Added one JUnit unit test for the foundation status helper.
+- Pinned Android Gradle Plugin 9.5.3, Kotlin 2.5.0, Gradle wrapper 9.9.4, ktlint Gradle plugin 14.2.0, detekt 2.0.0-alpha.8, and Kover 0.9.11.
+- Added GitHub Actions for Android build, ktlint, detekt, Android Lint, unit tests, Kover verification, CodeQL, Gitleaks, and dependency review; added Dependabot configuration.
+- Submitted as draft PR #1: https://github.com/massnsenbenhammada-ux/MiniApp-AI/pull/1
+- Implementation commit: d4598d60c57bbbefd4ba0f7e86b4122664445cc5
+- Initial Actions lookup for this PR head returned no workflow runs. No local Android build or unit test was executed in this environment. Therefore no Phase 0 implementation task is marked complete; CI evidence and explicit user approval are still required.
+- Phase 1 / Screen Inspector has not been started.
