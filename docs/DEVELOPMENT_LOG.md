@@ -42,3 +42,10 @@
 - Fix commit: `1a7dab87b3ecaa6a56e03046b29071def24a2f83`.
 - A new Actions run was queued for that exact head: https://github.com/massnsenbenhammada-ux/MiniApp-AI/actions/runs/51578865993. At the time of this entry, Android dependency resolution and CodeQL initialization were still running; secret scanning had passed. No Phase 0 task is marked complete.
 - Phase 1 / Screen Inspector remains unstarted.
+
+
+## 2026-12-24 — Android/Kotlin/Gradle compatibility correction (ODRCA)
+- Observe: GitHub Actions run #51579071310 on head `f1dbec5f9dfae19a2310095abd45942db5cc7c03` successfully installed Android 15 SDK and resolved `:app:debugRuntimeClasspath`, but failed resolving `:app:testDebugRuntimeClasspath` with `configuration 'testDebugRuntimeClasspath' not found`. The same log showed Kotlin Android source-set deprecation/errors, AGP 9 built-in Kotlin warnings, and deprecated `android.builtInKotlin=false` / `android.newDsl=false` flags.
+- Root cause: the previously selected Kotlin Gradle Plugin 2.5.0 compatibility matrix supports Gradle 8.14–9.8.1 and AGP 8.8.2–9.4.1, while the project used Gradle 9.9.4 and AGP 9.5.3. The Android plugin and Kotlin plugin were outside the documented compatibility range; AGP 9 built-in Kotlin was also disabled while the legacy Kotlin Android plugin was applied. Official compatibility matrix: https://kotlinlang.org/docs/gradle-configure-project.html. Android's AGP/Gradle matrix: https://developer.android.com/build/releases/about-agp.
+- Correct: aligned to AGP 8.11.1 + Kotlin Gradle Plugin 2.2.21 + Gradle 8.13, a documented compatible combination; removed obsolete AGP 9 flags; set CI JDK to 17, the AGP 8.11 baseline. Commits: `fd542cedddbc8b4b8d1b9dcc37eb0d0a681ed533`, `c9e25cc1061f743825c68c9fc6604623e0f035ce`, `7f2f6fc83acf2bd2ea3ad9336c67dd0d0ec8bb4e`, `6d8c9c373c4f2ef0c092072fc431cf08b4f5028c`.
+- Assure: pending fresh GitHub Actions run on final updated head. No local Gradle build was possible in this environment. No Phase 0 implementation task is marked complete. Screen Inspector remains unstarted.
