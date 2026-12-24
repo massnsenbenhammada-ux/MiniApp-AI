@@ -156,3 +156,23 @@
 - Diagnose / Root Cause: The finding's reported source line was line 10, while the nosemgrep comment preceded line 9's opening tag. Semgrep requires the annotation on the matching line or immediately preceding it, with no intervening lines.
 - Correct: Kept the rationale in a separate XML comment, put the exact rule ID alone in the XML comment immediately before the finding, and placed `<activity android:name=".MainActivity"` on one line. XML remains well-formed; `android:exported="true"`, intent filters, and the Semgrep command/rule remain unchanged.
 - Assure: Run the full GitHub Actions workflow on this commit. Acceptance requires Semgrep to report zero blocking findings and all other CI jobs to pass. Per user instruction, if any job fails, stop without another edit or retry. No local Android/Gradle/Semgrep tests were run.
+
+
+## 2026-12-24 — MainActivity launch crash reproduction (ODRCA: Observe / Diagnose / Root Cause)
+- Observe: User reported that the latest debug APK crashes immediately on an Infinix HOT 60i running Android 15. Inspected the PR #1 head and confirmed the application code calls `configureStatusBar()` before creating/setting the content view. Existing tests did not launch an Activity.
+- Diagnose: Added Robolectric 4.15.1 (supports Android API 35) and `MainActivityLaunchTest`, configured for SDK 35. The test invokes `Robolectric.buildActivity(MainActivity::class.java).setup()`, which executes `MainActivity.onCreate()`. No production code was changed.
+- Root-cause evidence from GitHub Actions run #51606305559, Unit tests job 159507161962:
+  ```
+  java.lang.NullPointerException: Cannot invoke "com.android.internal.policy.DecorView.getWindowInsetsController()" because "this.mDecor" is null
+      at com.android.internal.policy.PhoneWindow.getInsetsController(PhoneWindow.java:4093)
+      at com.massnsenbenhammada.minappai.MainActivity.configureStatusBar(MainActivity.kt:32)
+      at com.massnsenbenhammada.minappai.MainActivity.onCreate(MainActivity.kt:17)
+      at android.app.Activity.performCreate(Activity.java:9002)
+      at android.app.Activity.performCreate(Activity.java:8980)
+      at com.massnsenbenhammada.minappai.MainActivityLaunchTest.mainActivityLaunchesAndDisplaysFoundationMessage(MainActivityLaunchTest.kt:21)
+  ```
+- Root Cause: Accessing `window.insetsController` invokes the `PhoneWindow.getInsetsController()` getter while the window's `DecorView` (`mDecor`) has not yet been created. The null-safe call `?.setSystemBarsAppearance(...)` does not protect against an exception thrown by the getter itself. The Activity currently calls this before `setContentView`, which is the order reproduced by Robolectric.
+- Proposed correction only (NOT applied; awaiting user approval): create and install the content view first with `setContentView(statusView)`, then call `configureStatusBar()`, then register/request the insets listener. This ensures the decor is created before reading `window.insetsController`. Keep the regression test and rerun it; then validate on the actual Infinix device because Robolectric is not a substitute for device testing.
+- Diagnostic commits: `b3a3a190de1bb651414767367274f28353fcbe3e` (Robolectric test + dependency), `55d88b641ebb4492c8276f085cdb9a4cea8a7292` (full test exception output).
+- CI run #51606305559 on `55d88b641ebb4492c8276f085cdb9a4cea8a7292`: Build APK PASS; Android Lint PASS; detekt PASS; ktlint PASS; Semgrep PASS; Secret scanning PASS; Unit tests FAIL (the intended launch-crash reproduction); Kover FAIL (the unit-test task also failed). Full run: https://github.com/massnsenbenhammada-ux/MiniApp-AI/actions/runs/51606305559.
+- No production fix, merge, Phase 0 completion, or Phase 1 work was performed. PR #1 remains open and unmerged. Awaiting explicit user approval for the proposed correction.

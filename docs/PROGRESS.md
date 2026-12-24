@@ -176,3 +176,7 @@ The following five user-approved corrections were committed independently on PR 
 - Rule-specific nosemgrep annotation for only MainActivity's required launcher export: commit `5fcfd469eada10a4aac9239d1719cccf33fb38f3`.
 
 All Phase 0 tasks remain unchecked. These corrections require a fresh complete GitHub Actions run on the final PR head and, for the Android system-bar behavior, a manual Android 15 device/emulator check. PR #1 remains open/unmerged. Phase 1 / Screen Inspector remains not started.
+
+
+## Reopened tasks / regressions
+- 2026-12-24: The user reported that the latest debug APK crashes at launch on Infinix HOT 60i / Android 15. Added a Robolectric API 35 launch test in commit `b3a3a190de1bb651414767367274f28353fcbe3e`; CI reproduced a `NullPointerException` at `MainActivity.configureStatusBar(MainActivity.kt:32)` when reading `window.insetsController` before `setContentView`. Full trace is recorded in `docs/DEVELOPMENT_LOG.md`. Diagnostic test/logging commits: `b3a3a190de1bb651414767367274f28353fcbe3e`, `55d88b641ebb4492c8276f085cdb9a4cea8a7292`; run #51606305559. No production fix has been applied; awaiting explicit user approval. PR #1 remains open/unmerged; Phase 0 remains open; Phase 1 remains not started.
