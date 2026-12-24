@@ -14,7 +14,6 @@ class MainActivity : Activity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
 
-        configureStatusBar()
         val statusView =
             TextView(this).apply {
                 text = FoundationStatus.MESSAGE
@@ -22,6 +21,7 @@ class MainActivity : Activity() {
                 setPadding(32, 32, 32, 32)
             }
         setContentView(statusView)
+        configureStatusBar()
         applySystemBarInsets(statusView)
     }
 
