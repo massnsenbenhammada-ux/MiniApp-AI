@@ -1,6 +1,7 @@
 package com.massnsenbenhammada.minappai
 
 import android.view.ViewGroup
+import android.view.WindowInsetsController
 import android.widget.TextView
 import com.massnsenbenhammada.minappai.core.FoundationStatus
 import org.junit.Assert.assertEquals
@@ -30,6 +31,14 @@ class MainActivityLaunchTest {
             val messageView = content.getChildAt(0)
             assertTrue(messageView is TextView)
             assertEquals(FoundationStatus.MESSAGE, (messageView as TextView).text.toString())
+
+            val appearance = activity.window.insetsController?.systemBarsAppearance ?: 0
+            assertTrue(
+                appearance.and(WindowInsetsController.APPEARANCE_LIGHT_STATUS_BARS) != 0,
+            )
+            assertTrue(
+                appearance.and(WindowInsetsController.APPEARANCE_LIGHT_NAVIGATION_BARS) != 0,
+            )
         } finally {
             controller.pause().stop().destroy()
         }

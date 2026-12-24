@@ -176,3 +176,11 @@
 - Diagnostic commits: `b3a3a190de1bb651414767367274f28353fcbe3e` (Robolectric test + dependency), `55d88b641ebb4492c8276f085cdb9a4cea8a7292` (full test exception output).
 - CI run #51606305559 on `55d88b641ebb4492c8276f085cdb9a4cea8a7292`: Build APK PASS; Android Lint PASS; detekt PASS; ktlint PASS; Semgrep PASS; Secret scanning PASS; Unit tests FAIL (the intended launch-crash reproduction); Kover FAIL (the unit-test task also failed). Full run: https://github.com/massnsenbenhammada-ux/MiniApp-AI/actions/runs/51606305559.
 - No production fix, merge, Phase 0 completion, or Phase 1 work was performed. PR #1 remains open and unmerged. Awaiting explicit user approval for the proposed correction.
+
+
+## 2026-12-24 — Dark navigation-bar icons and Activity launch regression coverage (ODRCA)
+- Observe: User confirmed the previous APK launches on the Infinix HOT 60i and requested dark navigation-bar icons plus assurance that CI launches MainActivity.
+- Diagnose: `MainActivityLaunchTest` already launches `MainActivity` with Robolectric at API 35. The `unit-tests` GitHub Actions job runs `:app:testDebugUnitTest`, so this launch test is part of required CI. The API 30+ appearance mask currently requested only light status-bar appearance; the pre-30 flags also omitted light navigation-bar appearance.
+- Root Cause: Navigation-bar light appearance was not requested, and the regression test did not assert the system-bar appearance flags.
+- Correct: Request both `APPEARANCE_LIGHT_STATUS_BARS` and `APPEARANCE_LIGHT_NAVIGATION_BARS` on API 30+; on API 26–29 request both legacy light-system-bar flags and use a white navigation-bar color. Extend the existing Robolectric Activity-launch test to assert both appearance flags. CI workflow already runs this test via `:app:testDebugUnitTest`; no workflow bypass or weakened check was introduced.
+- Assure: Changes are committed on PR #1; a fresh full Actions run on the exact new PR head is required. No merge or phase transition is authorized. Manual confirmation of the new APK on the Infinix HOT 60i remains required before merge.

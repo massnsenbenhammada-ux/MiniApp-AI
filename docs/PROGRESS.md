@@ -180,3 +180,11 @@ All Phase 0 tasks remain unchecked. These corrections require a fresh complete G
 
 ## Reopened tasks / regressions
 - 2026-12-24: The user reported that the latest debug APK crashes at launch on Infinix HOT 60i / Android 15. Added a Robolectric API 35 launch test in commit `b3a3a190de1bb651414767367274f28353fcbe3e`; CI reproduced a `NullPointerException` at `MainActivity.configureStatusBar(MainActivity.kt:32)` when reading `window.insetsController` before `setContentView`. Full trace is recorded in `docs/DEVELOPMENT_LOG.md`. Diagnostic test/logging commits: `b3a3a190de1bb651414767367274f28353fcbe3e`, `55d88b641ebb4492c8276f085cdb9a4cea8a7292`; run #51606305559. No production fix has been applied; awaiting explicit user approval. PR #1 remains open/unmerged; Phase 0 remains open; Phase 1 remains not started.
+
+
+## 2026-12-24 — Dark navigation-bar icons and Activity launch regression coverage (ODRCA)
+- Observe: User confirmed the previous APK launches on the Infinix HOT 60i and requested dark navigation-bar icons plus assurance that CI launches MainActivity.
+- Diagnose: `MainActivityLaunchTest` already launches `MainActivity` with Robolectric at API 35. The `unit-tests` GitHub Actions job runs `:app:testDebugUnitTest`, so this launch test is part of required CI. The API 30+ appearance mask currently requested only light status-bar appearance; the pre-30 flags also omitted light navigation-bar appearance.
+- Root Cause: Navigation-bar light appearance was not requested, and the regression test did not assert the system-bar appearance flags.
+- Correct: Request both `APPEARANCE_LIGHT_STATUS_BARS` and `APPEARANCE_LIGHT_NAVIGATION_BARS` on API 30+; on API 26–29 request both legacy light-system-bar flags and use a white navigation-bar color. Extend the existing Robolectric Activity-launch test to assert both appearance flags. CI workflow already runs this test via `:app:testDebugUnitTest`; no workflow bypass or weakened check was introduced.
+- Assure: Changes are committed on PR #1; a fresh full Actions run on the exact new PR head is required. No merge or phase transition is authorized. Manual confirmation of the new APK on the Infinix HOT 60i remains required before merge.
