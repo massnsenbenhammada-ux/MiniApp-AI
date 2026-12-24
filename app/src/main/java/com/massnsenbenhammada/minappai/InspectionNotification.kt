@@ -4,6 +4,9 @@ import android.Manifest
 import android.app.Notification
 import android.app.NotificationChannel
 import android.app.NotificationManager
+import android.app.NotificationManager.IMPORTANCE_LOW
+import android.app.Notification.Action.Builder as ActionBuilder
+import android.app.Notification.Builder as NotificationBuilder
 import android.app.PendingIntent
 import android.content.Context
 import android.content.Intent
@@ -46,7 +49,7 @@ object InspectionNotification {
                 PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
             )
         val notification =
-            Notification.Builder(context, CHANNEL_ID)
+            NotificationBuilder(context, CHANNEL_ID)
                 .setSmallIcon(android.R.drawable.ic_menu_view)
                 .setContentTitle(context.getString(R.string.notification_title))
                 .setContentText(context.getString(R.string.notification_text))
@@ -54,13 +57,12 @@ object InspectionNotification {
                 .setOnlyAlertOnce(true)
                 .setOngoing(true)
                 .addAction(
-                    Notification.Action.Builder(
+                    ActionBuilder(
                         null,
                         context.getString(R.string.notification_action_scan),
                         pendingIntent,
                     ).build(),
-                )
-                .build()
+                ).build()
         manager.notify(NOTIFICATION_ID, notification)
     }
 
