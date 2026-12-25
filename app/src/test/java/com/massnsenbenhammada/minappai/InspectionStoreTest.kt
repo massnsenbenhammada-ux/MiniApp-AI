@@ -51,8 +51,7 @@ class InspectionStoreTest {
             .putString(
                 "history",
                 """[{"timestamp":1,"elements":[{"text":"Old","type":"TextView","clickable":false}]}]""",
-            )
-            .commit()
+            ).commit()
 
         val legacy =
             store.load()

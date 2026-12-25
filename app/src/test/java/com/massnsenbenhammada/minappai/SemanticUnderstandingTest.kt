@@ -171,5 +171,4 @@ class SemanticUnderstandingTest {
         assertEquals(SemanticRisk.REVIEW_REQUIRED, conflicting.risk)
         assertTrue(conflicting.evidence.contains("تعارض بين الفعل والسياق"))
     }
-
 }
