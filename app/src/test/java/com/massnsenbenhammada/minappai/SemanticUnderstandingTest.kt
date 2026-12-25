@@ -251,4 +251,29 @@ class SemanticUnderstandingTest {
         assertEquals(SemanticLanguage.ARABIC, result.language)
     }
 
+
+    @Test
+    fun classifiesDailyBonusAndSeasonPassCardsAsNavigationWhenClickable() {
+        val labels = listOf("Bonus quotidien", "Pass saisonnier", "Daily reward", "Tâches vidéo")
+
+        labels.forEach { label ->
+            val result =
+                SemanticUnderstanding.interpret(
+                    InspectionElement(label, "android.widget.Button", true),
+                )
+
+            assertEquals(label, SemanticIntent.NAVIGATE, result.intent)
+        }
+    }
+
+    @Test
+    fun marksCoinToGiftConversionAsReviewRequiredExchange() {
+        val result =
+            SemanticUnderstanding.interpret(
+                InspectionElement("Pièces → cadeaux", "android.widget.Button", true),
+            )
+
+        assertEquals(SemanticIntent.EXCHANGE, result.intent)
+        assertEquals(SemanticRisk.REVIEW_REQUIRED, result.risk)
+    }
 }
