@@ -98,7 +98,7 @@ object TelegramInspectionPolicy {
         result: MutableList<InspectionElement>,
         context: SemanticContext,
     ) {
-        if (hasReachedTraversalLimit(depth, visited)) return
+        if (depth > MAX_DEPTH || visited[0] >= MAX_NODES) return
         visited[0] += 1
         if (isSensitiveNode(node)) return
 
@@ -106,9 +106,6 @@ object TelegramInspectionPolicy {
         val descendantContext = contextForNode(node, context)
         collectChildren(node.children, depth, visited, result, descendantContext)
     }
-
-    private fun hasReachedTraversalLimit(depth: Int, visited: IntArray): Boolean =
-        depth > MAX_DEPTH || visited[0] >= MAX_NODES
 
     private fun isSensitiveNode(node: AccessibilityNodeSnapshot): Boolean =
         node.sensitive ||
@@ -163,17 +160,14 @@ object TelegramInspectionPolicy {
             if (visited[0] >= MAX_NODES) break
             val childContext = contextForPrecedingLabels(descendantContext, precedingLabels)
             collect(child, depth + 1, visited, result, childContext)
-            val childLabel = safeContextLabel(child)
-            if (childLabel != null) {
-                precedingLabels += childLabel.take(MAX_CONTEXT_LENGTH)
-                while (precedingLabels.size > 2) precedingLabels.removeAt(0)
+            if (!child.clickable && !isSensitiveNode(child)) {
+                val childLabel = visibleValue(child)
+                if (childLabel.isNotEmpty()) {
+                    precedingLabels += childLabel.take(MAX_CONTEXT_LENGTH)
+                    while (precedingLabels.size > 2) precedingLabels.removeAt(0)
+                }
             }
         }
-    }
-
-    private fun safeContextLabel(node: AccessibilityNodeSnapshot): String? {
-        if (node.clickable || isSensitiveNode(node)) return null
-        return visibleValue(node).takeIf(String::isNotEmpty)
     }
 
     private fun visibleValue(node: AccessibilityNodeSnapshot): String =
