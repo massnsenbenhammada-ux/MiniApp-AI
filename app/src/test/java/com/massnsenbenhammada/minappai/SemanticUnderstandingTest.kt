@@ -387,7 +387,7 @@ class SemanticUnderstandingTest {
     }
 
     @Test
-    fun prioritizesLeadingActionOverVerbsEmbeddedInCardDescription() {
+    fun classifiesClickableWinterEventCardAsNavigationNotStatusActivation() {
         val result =
             SemanticUnderstanding.interpret(
                 InspectionElement(
@@ -397,9 +397,20 @@ class SemanticUnderstandingTest {
                 ),
             )
 
+        assertEquals(SemanticIntent.NAVIGATE, result.intent)
+        assertEquals(SemanticRisk.LOW, result.risk)
+        assertEquals(SemanticLanguage.FRENCH, result.language)
+    }
+
+    @Test
+    fun keepsStandaloneActiveButtonAsActivation() {
+        val result =
+            SemanticUnderstanding.interpret(
+                InspectionElement("Active", "android.widget.Button", true),
+            )
+
         assertEquals(SemanticIntent.ACTIVATE, result.intent)
         assertEquals(SemanticRisk.REVIEW_REQUIRED, result.risk)
-        assertEquals(SemanticLanguage.FRENCH, result.language)
     }
 
     @Test
