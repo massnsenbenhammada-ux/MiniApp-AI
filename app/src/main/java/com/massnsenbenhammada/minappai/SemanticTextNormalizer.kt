@@ -16,9 +16,12 @@ internal object SemanticTextNormalizer {
             .replace(whitespaceRegex, " ")
             .trim()
 
-    fun containsPhrase(text: String, phrase: String): Boolean {
+    fun containsPhrase(
+        text: String,
+        phrase: String,
+    ): Boolean {
         if (text.isBlank() || phrase.isBlank()) return false
-        val pattern = Regex("""(^|[^\p{L}\p{N}])\${Regex.escape(phrase)}([^\p{L}\p{N}]|$)""")
+        val pattern = Regex("""(^|[^\p{L}\p{N}])${Regex.escape(phrase)}([^\p{L}\p{N}]|$)""")
         return pattern.containsMatchIn(text)
     }
 }
