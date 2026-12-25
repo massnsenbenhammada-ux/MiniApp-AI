@@ -1,7 +1,7 @@
 # AGENTS.md — MiniApp AI
 
 ## Project purpose
-Build a personal Android assistant for inspecting a user-selected Telegram Mini App. The first milestone is a read-only Screen Inspector using Android Accessibility APIs. The app must not conceal automation, imitate human behavior to evade detection, bypass CAPTCHA, automate ad clicks, access wallets/payments, store sensitive data, or operate on bots whose terms prohibit automation.
+Build a personal Android assistant for understanding and eventually carrying out user-authorized tasks in Telegram Mini Apps. The approved long-term product scope and three task-complexity classes are defined in `docs/PRODUCT_SCOPE.md`. The currently implemented technical milestone remains a read-only Screen Inspector using Android Accessibility APIs; future task execution is a roadmap direction, not an implemented capability or authorization to start a phase. The app must not conceal automation, imitate human behavior to evade detection, bypass CAPTCHA, fabricate ad views or rewards, access wallets/payments, store sensitive data, or operate in ways prohibited by applicable platform/provider terms.
 
 ## Mandatory workflow
 1. Before any work, inspect the repository state and read this file and `docs/PROGRESS.md`. If either is absent, record that fact and bootstrap the missing project documentation before implementation.
@@ -25,7 +25,7 @@ Build a personal Android assistant for inspecting a user-selected Telegram Mini 
 - Kotlin for Android implementation.
 - AccessibilityService is the primary inspection mechanism; OCR is a fallback only when required. Use Tesseract for Arabic OCR if OCR becomes necessary. OpenCV is optional and must be justified by a concrete requirement.
 - V1 starts without a local LLM.
-- No automatic clicks in V1. Any future allowed task interaction requires explicit user approval and a verified, unambiguous target.
+- Current read-only inspector milestone: no automatic clicks, gestures, text entry, or target-app actions. Future task-execution phases may add only narrowly scoped interactions after separate explicit phase authorization, task-specific capability/safety checks, a verified unambiguous target, regression tests, and real-device validation. Never weaken the read-only baseline to make a future task appear supported.
 - Do not inspect or retain password fields, authentication secrets, payment data, wallet data, or unrelated personal content. Redact sensitive values from logs.
 - Do not add dependencies without verifying their existence, maintenance status, license, and compatibility.
 
@@ -39,6 +39,7 @@ Build a personal Android assistant for inspecting a user-selected Telegram Mini 
 - State clearly which tests were not run and which behaviors remain unverified.
 
 ## Documentation
+- `docs/PRODUCT_SCOPE.md` is the authoritative approved product scope, task taxonomy, primary-app rules, and staged delivery direction.
 - `docs/PROGRESS.md` is the authoritative task and phase tracker.
 - `docs/DEVELOPMENT_LOG.md` records dated engineering activity and ODRCA evidence.
 - Read both before work and update both at the end of work.
