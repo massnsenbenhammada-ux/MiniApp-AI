@@ -169,3 +169,11 @@ The current Phase 2 status and its existing acceptance evidence are unchanged by
 - Added regression coverage for clickable composite navigation, standalone activation, and non-clickable static display.
 - This is a semantic-classification correction only. It does not add click execution or mark Phase 2 complete.
 - Final-head CI is pending; no Phase transition or PR merge is claimed.
+
+
+## 2026-12-25 — ODRCA-Plus: final-head CI gate result for winter-event correction
+
+- **Observe:** Android CI run #51858101699 was created for PR #5 head `3737f41783ad22119afbf24e10024c6499be7a56`. The required ODRCA-Plus preflight failed; all eight downstream jobs were skipped.
+- **Evidence limitation:** GitHub's job response returned `steps: null` and `logs_url: null`; fetching the log returned a BlobNotFound 404 and no job-step summaries. Therefore the exact failing preflight command/output is unavailable through the current GitHub connection.
+- **Diagnose:** root cause is not yet established. Do not infer a formatting, Detekt, compiler, or source defect from the failed gate alone.
+- **Confirm:** this SHA is not accepted. Do not merge PR #5, do not start a new phase, and do not request device validation. Obtain the exact preflight error output before the next repair. Re-run all required checks on the eventual final PR head.
