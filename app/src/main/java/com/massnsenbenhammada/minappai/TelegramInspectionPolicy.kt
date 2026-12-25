@@ -10,30 +10,6 @@ object TelegramInspectionPolicy {
     const val MAX_TEXT_LENGTH = 160
     private const val MAX_CONTEXT_LENGTH = 240
 
-    private val sensitiveMarkers =
-        listOf(
-            "password",
-            "passcode",
-            "one-time code",
-            "verification code",
-            "otp",
-            "secret",
-            "token",
-            "private key",
-            "seed phrase",
-            "recovery phrase",
-            "cvv",
-            "card number",
-            "wallet",
-            "كلمة المرور",
-            "كلمه المرور",
-            "رمز التحقق",
-            "رمز التأكيد",
-            "الرقم السري",
-            "المحفظة",
-            "مفتاح خاص",
-            "عبارة الاسترداد",
-        )
 
     fun isSensitiveMetadata(
         editable: Boolean,
@@ -43,11 +19,14 @@ object TelegramInspectionPolicy {
         text: String?,
         contentDescription: String?,
     ): Boolean {
-        if (editable || password || className.contains("edittext", ignoreCase = true)) {
-            return true
-        }
-        return listOfNotNull(viewIdResourceName, text, contentDescription)
-            .any(::containsSensitiveMarker)
+        return InspectionSensitivity.isSensitiveMetadata(
+            editable,
+            password,
+            className,
+            viewIdResourceName,
+            text,
+            contentDescription,
+        )
     }
 
     fun extract(
@@ -100,23 +79,12 @@ object TelegramInspectionPolicy {
     ) {
         if (depth > MAX_DEPTH || visited[0] >= MAX_NODES) return
         visited[0] += 1
-        if (isSensitiveNode(node)) return
+        if (InspectionSensitivity.isSensitiveNode(node)) return
 
         appendVisibleElement(node, context, result)
         val descendantContext = contextForNode(node, context)
         collectChildren(node.children, depth, visited, result, descendantContext)
     }
-
-    private fun isSensitiveNode(node: AccessibilityNodeSnapshot): Boolean =
-        node.sensitive ||
-            isSensitiveMetadata(
-                node.editable,
-                node.password,
-                node.className,
-                node.viewIdResourceName,
-                node.text,
-                node.contentDescription,
-            )
 
     private fun appendVisibleElement(
         node: AccessibilityNodeSnapshot,
@@ -160,7 +128,7 @@ object TelegramInspectionPolicy {
             if (visited[0] >= MAX_NODES) break
             val childContext = contextForPrecedingLabels(descendantContext, precedingLabels)
             collect(child, depth + 1, visited, result, childContext)
-            if (!child.clickable && !isSensitiveNode(child)) {
+            if (!child.clickable && !InspectionSensitivity.isSensitiveNode(child)) {
                 val childLabel = visibleValue(child)
                 if (childLabel.isNotEmpty()) {
                     precedingLabels += childLabel.take(MAX_CONTEXT_LENGTH)
@@ -194,11 +162,6 @@ object TelegramInspectionPolicy {
         }
     }
 
-    private fun containsSensitiveMarker(value: String): Boolean {
-        val normalized = value.lowercase(Locale.ROOT)
-        return sensitiveMarkers.any(normalized::contains)
-    }
-
     private data class SemanticContext(
         val sectionTitle: String = "",
         val sectionDescription: String = "",
@@ -213,5 +176,63 @@ object TelegramInspectionPolicy {
                             .take(MAX_CONTEXT_LENGTH),
                 )
             }
+    }
+}
+
+private object InspectionSensitivity {
+    private val sensitiveMarkers =
+        listOf(
+            "password",
+            "passcode",
+            "one-time code",
+            "verification code",
+            "otp",
+            "secret",
+            "token",
+            "private key",
+            "seed phrase",
+            "recovery phrase",
+            "cvv",
+            "card number",
+            "wallet",
+            "كلمة المرور",
+            "كلمه المرور",
+            "رمز التحقق",
+            "رمز التأكيد",
+            "الرقم السري",
+            "المحفظة",
+            "مفتاح خاص",
+            "عبارة الاسترداد",
+        )
+
+    fun isSensitiveNode(node: AccessibilityNodeSnapshot): Boolean =
+        node.sensitive ||
+            isSensitiveMetadata(
+                node.editable,
+                node.password,
+                node.className,
+                node.viewIdResourceName,
+                node.text,
+                node.contentDescription,
+            )
+
+    fun isSensitiveMetadata(
+        editable: Boolean,
+        password: Boolean,
+        className: String,
+        viewIdResourceName: String?,
+        text: String?,
+        contentDescription: String?,
+    ): Boolean {
+        if (editable || password || className.contains("edittext", ignoreCase = true)) {
+            return true
+        }
+        return listOfNotNull(viewIdResourceName, text, contentDescription)
+            .any(::containsSensitiveMarker)
+    }
+
+    private fun containsSensitiveMarker(value: String): Boolean {
+        val normalized = value.lowercase(Locale.ROOT)
+        return sensitiveMarkers.any(normalized::contains)
     }
 }
