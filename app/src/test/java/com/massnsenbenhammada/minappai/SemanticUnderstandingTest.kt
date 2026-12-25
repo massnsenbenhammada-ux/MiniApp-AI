@@ -363,4 +363,26 @@ class SemanticUnderstandingTest {
         assertEquals(SemanticIntent.DISPLAY, staticText.intent)
         assertEquals(SemanticLanguage.FRENCH, clickable.language)
     }
+
+    @Test
+    fun keepsRewardIntentSeparateFromAndroidClickability() {
+        val result =
+            SemanticUnderstanding.interpret(
+                InspectionElement("Récupérer", "android.widget.TextView", false),
+            )
+
+        assertEquals(SemanticIntent.CLAIM_REWARD, result.intent)
+        assertEquals(SemanticRole.TEXT, result.role)
+    }
+
+    @Test
+    fun classifiesCommanderAsPurchaseRatherThanRewardClaim() {
+        val result =
+            SemanticUnderstanding.interpret(
+                InspectionElement("COMMANDER", "android.widget.Button", true),
+            )
+
+        assertEquals(SemanticIntent.PURCHASE, result.intent)
+        assertEquals(SemanticRisk.REVIEW_REQUIRED, result.risk)
+    }
 }
