@@ -10,7 +10,6 @@ object TelegramInspectionPolicy {
     const val MAX_TEXT_LENGTH = 160
     private const val MAX_CONTEXT_LENGTH = 240
 
-
     fun isSensitiveMetadata(
         editable: Boolean,
         password: Boolean,
@@ -18,8 +17,8 @@ object TelegramInspectionPolicy {
         viewIdResourceName: String?,
         text: String?,
         contentDescription: String?,
-    ): Boolean {
-        return InspectionSensitivity.isSensitiveMetadata(
+    ): Boolean =
+        InspectionSensitivity.isSensitiveMetadata(
             editable,
             password,
             className,
@@ -27,7 +26,6 @@ object TelegramInspectionPolicy {
             text,
             contentDescription,
         )
-    }
 
     fun extract(
         packageName: String?,
@@ -166,8 +164,7 @@ object TelegramInspectionPolicy {
         val sectionTitle: String = "",
         val sectionDescription: String = "",
     ) {
-        fun withLabel(label: String): SemanticContext =
-            if (sectionTitle.isBlank()) {
+        fun withLabel(label: String): SemanticContext = if (sectionTitle.isBlank()) {
                 copy(sectionTitle = label.take(MAX_CONTEXT_LENGTH))
             } else {
                 copy(

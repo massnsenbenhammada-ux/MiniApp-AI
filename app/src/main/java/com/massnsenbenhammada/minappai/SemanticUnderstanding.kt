@@ -3,7 +3,9 @@ package com.massnsenbenhammada.minappai
 import java.text.Normalizer
 import java.util.Locale
 
-enum class SemanticRole(val label: String) {
+enum class SemanticRole(
+    val label: String,
+) {
     BUTTON("زر"),
     LINK("رابط"),
     INPUT("حقل إدخال"),
@@ -12,7 +14,9 @@ enum class SemanticRole(val label: String) {
     UNKNOWN("غير محدد"),
 }
 
-enum class SemanticIntent(val label: String) {
+enum class SemanticIntent(
+    val label: String,
+) {
     NAVIGATE("تنقّل"),
     SEARCH("بحث"),
     AUTHENTICATE("مصادقة"),
@@ -29,12 +33,16 @@ enum class SemanticIntent(val label: String) {
     UNKNOWN("غير معروف"),
 }
 
-enum class SemanticRisk(val label: String) {
+enum class SemanticRisk(
+    val label: String,
+) {
     LOW("منخفض"),
     REVIEW_REQUIRED("يتطلب مراجعة وموافقة"),
 }
 
-enum class SemanticLanguage(val label: String) {
+enum class SemanticLanguage(
+    val label: String,
+) {
     ARABIC("العربية"),
     FRENCH("الفرنسية"),
     ENGLISH("الإنجليزية"),
@@ -107,16 +115,35 @@ object SemanticUnderstanding {
                 SemanticIntent.TRANSFER,
                 SemanticRisk.REVIEW_REQUIRED,
                 listOf(
-                    "transfer", "withdraw", "send money", "transférer", "transferer",
-                    "retirer", "retrait", "تحويل", "سحب", "إرسال الأموال",
+                    "transfer",
+                    "withdraw",
+                    "send money",
+                    "transférer",
+                    "transferer",
+                    "retirer",
+                    "retrait",
+                    "تحويل",
+                    "سحب",
+                    "إرسال الأموال",
                 ),
             ),
             IntentRule(
                 SemanticIntent.PURCHASE,
                 SemanticRisk.REVIEW_REQUIRED,
                 listOf(
-                    "buy", "purchase", "pay", "checkout", "acheter", "achat", "payer",
-                    "paiement", "commander", "شراء", "ادفع", "الدفع", "اشتر",
+                    "buy",
+                    "purchase",
+                    "pay",
+                    "checkout",
+                    "acheter",
+                    "achat",
+                    "payer",
+                    "paiement",
+                    "commander",
+                    "شراء",
+                    "ادفع",
+                    "الدفع",
+                    "اشتر",
                 ),
             ),
             IntentRule(
@@ -128,9 +155,21 @@ object SemanticUnderstanding {
                 SemanticIntent.AUTHENTICATE,
                 SemanticRisk.REVIEW_REQUIRED,
                 listOf(
-                    "sign in", "log in", "login", "password", "verify", "se connecter",
-                    "connexion", "vérifier", "verifier", "authentifier", "mot de passe",
-                    "code de vérification", "تسجيل الدخول", "كلمة المرور", "تحقق",
+                    "sign in",
+                    "log in",
+                    "login",
+                    "password",
+                    "verify",
+                    "se connecter",
+                    "connexion",
+                    "vérifier",
+                    "verifier",
+                    "authentifier",
+                    "mot de passe",
+                    "code de vérification",
+                    "تسجيل الدخول",
+                    "كلمة المرور",
+                    "تحقق",
                 ),
             ),
             IntentRule(
@@ -162,16 +201,35 @@ object SemanticUnderstanding {
                 SemanticIntent.SUBMIT,
                 SemanticRisk.LOW,
                 listOf(
-                    "submit", "continue", "confirm", "next", "valider", "continuer",
-                    "confirmer", "suivant", "soumettre", "إرسال", "متابعة", "تأكيد", "التالي",
+                    "submit",
+                    "continue",
+                    "confirm",
+                    "next",
+                    "valider",
+                    "continuer",
+                    "confirmer",
+                    "suivant",
+                    "soumettre",
+                    "إرسال",
+                    "متابعة",
+                    "تأكيد",
+                    "التالي",
                 ),
             ),
             IntentRule(
                 SemanticIntent.NAVIGATE,
                 SemanticRisk.LOW,
                 listOf(
-                    "open", "view", "go to", "ouvrir", "accéder", "acceder", "consulter",
-                    "فتح", "عرض", "انتقل",
+                    "open",
+                    "view",
+                    "go to",
+                    "ouvrir",
+                    "accéder",
+                    "acceder",
+                    "consulter",
+                    "فتح",
+                    "عرض",
+                    "انتقل",
                 ),
             ),
         )
@@ -187,13 +245,45 @@ object SemanticUnderstanding {
 
     private val frenchMarkers =
         setOf(
-            "supprimer", "effacer", "transférer", "transferer", "retirer", "retrait",
-            "acheter", "achat", "payer", "paiement", "commander", "partager", "publier",
-            "se connecter", "connexion", "vérifier", "verifier", "authentifier",
-            "mot de passe", "code de vérification", "rechercher", "chercher", "recherche",
-            "retour", "précédent", "precedent", "annuler", "fermer", "actualiser",
-            "rafraîchir", "valider", "continuer", "confirmer", "suivant", "soumettre",
-            "ouvrir", "accéder", "acceder", "consulter",
+            "supprimer",
+            "effacer",
+            "transférer",
+            "transferer",
+            "retirer",
+            "retrait",
+            "acheter",
+            "achat",
+            "payer",
+            "paiement",
+            "commander",
+            "partager",
+            "publier",
+            "se connecter",
+            "connexion",
+            "vérifier",
+            "verifier",
+            "authentifier",
+            "mot de passe",
+            "code de vérification",
+            "rechercher",
+            "chercher",
+            "recherche",
+            "retour",
+            "précédent",
+            "precedent",
+            "annuler",
+            "fermer",
+            "actualiser",
+            "rafraîchir",
+            "valider",
+            "continuer",
+            "confirmer",
+            "suivant",
+            "soumettre",
+            "ouvrir",
+            "accéder",
+            "acceder",
+            "consulter",
         ).mapTo(mutableSetOf(), ::normalize)
 
     fun interpret(element: InspectionElement): SemanticInterpretation {
@@ -341,16 +431,23 @@ object SemanticUnderstanding {
             .replace(whitespaceRegex, " ")
             .trim()
 
-    private fun containsPhrase(text: String, phrase: String): Boolean {
+    private fun containsPhrase(
+        text: String,
+        phrase: String,
+    ): Boolean {
         if (text.isBlank() || phrase.isBlank()) return false
         val pattern = Regex("""(^|[^\p{L}\p{N}])${Regex.escape(phrase)}([^\p{L}\p{N}]|$)""")
         return pattern.containsMatchIn(text)
     }
 
-    private fun classifyRole(type: String, clickable: Boolean): SemanticRole =
+    private fun classifyRole(
+        type: String,
+        clickable: Boolean,
+    ): SemanticRole =
         when {
             type.contains("edittext") || type.contains("textfield") -> SemanticRole.INPUT
-            type.contains("checkbox") || type.contains("switch") ||
+            type.contains("checkbox") ||
+                type.contains("switch") ||
                 type.contains("radiobutton") -> SemanticRole.CHECKABLE
             type.contains("button") -> SemanticRole.BUTTON
             clickable && (type.contains("textview") || type.contains("link")) ->
