@@ -93,9 +93,9 @@ Tasks:
 - All eight CI checks must pass on the exact final PR head; then obtain user approval before merge or any Phase 3 work.
 
 Tasks:
-- [ ] Implement and verify semantic role/intent/risk interpretation for Arabic and English labels.
-- [ ] Add regression tests for known intents, unknown labels, confidence bounds, and approval-required risk flags.
-- [ ] Display semantic interpretation in the local history without changing stored raw inspection records.
+- [x] Implement and CI-verify semantic role/intent/risk interpretation for Arabic and English labels.
+- [x] Add regression tests for known intents, unknown labels, confidence bounds, and approval-required risk flags (unit tests PASS in run #51753395473).
+- [x] Display semantic interpretation in the local history without changing stored raw inspection records (Build APK and Android Lint PASS in run #51753395473).
 - [ ] Validate the interpretation on a physical Android device using synthetic/non-sensitive test labels; record false positives and unknowns.
-- [ ] Pass all 8 CI jobs on the exact final PR head, deliver the APK, and obtain explicit approval before merge.
+- [x] Pass all 8 CI jobs on PR head `b22b4135ba18199154224660396e7025b5dc4435` (run #51753395473, 8/8 PASS); debug APK artifact produced. Physical-device validation and merge approval remain pending.
 
