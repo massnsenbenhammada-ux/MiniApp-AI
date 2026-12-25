@@ -61,6 +61,28 @@ class SemanticUnderstandingTest {
         assertTrue(result.confidence < 0.6f)
     }
 
+
+    @Test
+    fun classifiesFrenchMiniAppActions() {
+        val cases =
+            listOf(
+                "OUVRIR" to SemanticIntent.NAVIGATE,
+                "ACHETER" to SemanticIntent.PURCHASE,
+                "RETIRER" to SemanticIntent.TRANSFER,
+                "VALIDER" to SemanticIntent.SUBMIT,
+                "ANNULER" to SemanticIntent.CLOSE,
+                "CONTINUER" to SemanticIntent.SUBMIT,
+            )
+
+        cases.forEach { (label, expectedIntent) ->
+            val result =
+                SemanticUnderstanding.interpret(
+                    InspectionElement(label, "android.widget.Button", true),
+                )
+            assertEquals(label, expectedIntent, result.intent)
+        }
+    }
+
     @Test
     fun recognizesInputAndCheckableRolesWithoutInferringAnAction() {
         val input =

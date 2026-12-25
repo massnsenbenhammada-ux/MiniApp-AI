@@ -62,22 +62,22 @@ object SemanticUnderstanding {
             IntentRule(
                 SemanticIntent.DELETE,
                 SemanticRisk.REVIEW_REQUIRED,
-                listOf("delete", "remove", "حذف", "إزالة", "مسح"),
+                listOf("delete", "remove", "supprimer", "effacer", "حذف", "إزالة", "مسح"),
             ),
             IntentRule(
                 SemanticIntent.TRANSFER,
                 SemanticRisk.REVIEW_REQUIRED,
-                listOf("transfer", "withdraw", "send money", "تحويل", "سحب", "إرسال الأموال"),
+                listOf("transfer", "withdraw", "send money", "transférer", "transferer", "retirer", "retrait", "تحويل", "سحب", "إرسال الأموال"),
             ),
             IntentRule(
                 SemanticIntent.PURCHASE,
                 SemanticRisk.REVIEW_REQUIRED,
-                listOf("buy", "purchase", "pay", "checkout", "شراء", "ادفع", "الدفع", "اشتر"),
+                listOf("buy", "purchase", "pay", "checkout", "acheter", "achat", "payer", "paiement", "commander", "شراء", "ادفع", "الدفع", "اشتر"),
             ),
             IntentRule(
                 SemanticIntent.SHARE,
                 SemanticRisk.REVIEW_REQUIRED,
-                listOf("share", "publish", "post", "مشاركة", "نشر"),
+                listOf("share", "publish", "post", "partager", "publier", "مشاركة", "نشر"),
             ),
             IntentRule(
                 SemanticIntent.AUTHENTICATE,
@@ -88,6 +88,13 @@ object SemanticUnderstanding {
                     "login",
                     "password",
                     "verify",
+                    "se connecter",
+                    "connexion",
+                    "vérifier",
+                    "verifier",
+                    "authentifier",
+                    "mot de passe",
+                    "code de vérification",
                     "تسجيل الدخول",
                     "كلمة المرور",
                     "تحقق",
@@ -96,17 +103,17 @@ object SemanticUnderstanding {
             IntentRule(
                 SemanticIntent.SEARCH,
                 SemanticRisk.LOW,
-                listOf("search", "find", "بحث", "ابحث"),
+                listOf("search", "find", "rechercher", "chercher", "recherche", "بحث", "ابحث"),
             ),
             IntentRule(
                 SemanticIntent.BACK,
                 SemanticRisk.LOW,
-                listOf("back", "رجوع", "عودة"),
+                listOf("back", "retour", "précédent", "precedent", "رجوع", "عودة"),
             ),
             IntentRule(
                 SemanticIntent.CLOSE,
                 SemanticRisk.LOW,
-                listOf("close", "cancel", "إغلاق", "غلق", "إلغاء"),
+                listOf("close", "cancel", "fermer", "إغلاق", "غلق", "إلغاء"),
             ),
             IntentRule(
                 SemanticIntent.REFRESH,
@@ -116,12 +123,12 @@ object SemanticUnderstanding {
             IntentRule(
                 SemanticIntent.SUBMIT,
                 SemanticRisk.LOW,
-                listOf("submit", "continue", "confirm", "next", "إرسال", "متابعة", "تأكيد", "التالي"),
+                listOf("submit", "continue", "confirm", "next", "valider", "continuer", "confirmer", "suivant", "soumettre", "إرسال", "متابعة", "تأكيد", "التالي"),
             ),
             IntentRule(
                 SemanticIntent.NAVIGATE,
                 SemanticRisk.LOW,
-                listOf("open", "view", "go to", "فتح", "عرض", "انتقل"),
+                listOf("open", "view", "go to", "ouvrir", "accéder", "acceder", "consulter", "فتح", "عرض", "انتقل"),
             ),
         )
 
