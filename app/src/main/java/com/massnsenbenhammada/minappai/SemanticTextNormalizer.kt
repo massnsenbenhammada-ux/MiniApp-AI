@@ -14,6 +14,7 @@ internal object SemanticTextNormalizer {
             .replace(combiningMarksRegex, "")
             .replace('ـ', ' ')
             .replace(arabicDiacriticsRegex, "")
+            .replace(Regex("""['’ʼ]"""), " ")
             .replace(whitespaceRegex, " ")
             .trim()
 
