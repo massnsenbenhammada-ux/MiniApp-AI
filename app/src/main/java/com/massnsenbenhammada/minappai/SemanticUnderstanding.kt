@@ -427,7 +427,6 @@ object SemanticUnderstanding {
             "bonus quotidien",
             "recompense quotidienne",
             "pass saisonnier",
-            "pieces",
             "cadeaux",
         ).mapTo(mutableSetOf(), ::normalize)
 
