@@ -512,9 +512,10 @@ object SemanticUnderstanding {
             if (context.supportsIntent) add("السياق يؤيد تصنيف الفعل")
             if (context.conflictsWithIntent) add("تعارض بين الفعل والسياق")
             if (role != SemanticRole.UNKNOWN) add("نوع العنصر: ${element.type}")
-            if (element.clickable) add("Android يحدد العنصر قابلاً للنقر")
-            if (marker != null && !element.clickable) {
-                add("Android لا يحدد العنصر قابلاً للنقر؛ بقي الدور حسب النوع")
+            if (element.clickable) {
+                add("Android يحدد العنصر قابلاً للنقر")
+            } else {
+                add("Android لا يحدد العنصر قابلاً للنقر")
             }
             if (marker == null) add("لا توجد مطابقة فعل معروفة؛ لم تُخترع وظيفة")
         }.joinToString("؛ ")
