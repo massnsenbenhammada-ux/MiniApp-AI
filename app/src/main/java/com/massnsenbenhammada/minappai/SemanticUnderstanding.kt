@@ -406,6 +406,9 @@ object SemanticUnderstanding {
             "profil",
             "parametres",
             "reglages",
+            "bonus quotidien",
+            "recompense quotidienne",
+            "pass saisonnier",
         ).mapTo(mutableSetOf(), ::normalize)
 
     fun interpret(element: InspectionElement): SemanticInterpretation {
