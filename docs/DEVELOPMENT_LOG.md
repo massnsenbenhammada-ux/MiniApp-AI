@@ -23,3 +23,14 @@
 - Change control: the implementation and tests are on `feature/phase2-semantic-understanding`, based on the exact Phase 1 merge SHA. The branch was consolidated to a single feature commit to avoid a patch-chain history. Phase 2 acceptance tasks remain unchecked until CI and device validation provide evidence.
 - Checks: no local Gradle/Android build or unit tests were run because this session has no checked-out Android SDK/Gradle runtime. CI has not yet been run on this feature commit. Do not describe tests as passing until the exact PR-head CI results are available.
 - Next: open a draft PR to trigger all eight required CI jobs, inspect exact job logs, and stop for fresh diagnosis if any check fails. Physical-device validation is still pending. Do not merge or start Phase 3 without explicit user approval.
+
+
+## 2026-12-25 — Phase 2 CI diagnosis and first green run
+- ODRCA / Observe: PR #3 head `b78a77d912ed03366a27ef2e37a51756b8b8d2b1` failed only ktlint; the other seven jobs passed.
+- Correlate: inspected the exact ktlint job log (job `159763929668`). It reported Kotlin signature-formatting violations in three enum declarations and the `classifyRole` function signature in `SemanticUnderstanding.kt` (lines 5, 14, 30, 160 at that failed head).
+- Diagnose: these were formatting-only violations; no functional, test, build, lint, detekt, Semgrep, or secret-scan failures were reported.
+- Repair: corrected only the four affected declarations/signatures. Fix commit: `b22b4135ba18199154224660396e7025b5dc4435`.
+- Confirm: marked PR #3 ready for review to trigger the workflow's configured `ready_for_review` event. CI run #51753395473 completed successfully: ktlint, Android Lint, Secret scanning, Build APK, Unit tests, Semgrep, detekt, and Kover all PASS (8/8) on exact head `b22b4135ba18199154224660396e7025b5dc4435`.
+- Artifact: debug APK artifact `miniapp-ai-debug-apk`, artifact ID `17836480707`, SHA-256 `dbc4926e0b96e825ff0d9116114b31a9a4ca059035db176e3279f5b2566121c8`, expires 2027-01-08. Available from [workflow run #51753395473](https://github.com/massnsenbenhammada-ux/MiniApp-AI/actions/runs/51753395473).
+- Remaining validation: install and test the APK on a physical device using synthetic/non-sensitive Arabic and English labels; record false positives/unknown classifications. This was not performed in this session.
+- Scope guard: Phase 2 remains observational and read-only. No clicks, gestures, typing, or external data transmission were added. PR #3 is open and unmerged. Do not merge without explicit user approval; do not start Phase 3.
