@@ -16,7 +16,9 @@ object SemanticUnderstanding {
             SemanticTextNormalizer.normalize(element.sectionTitle + " " + element.sectionDescription)
         val context = ContextAnalyzer.analyzeContext(contextText, intent)
         val language =
-            match?.marker?.let(LanguageDetector::detectLanguage)
+            match
+                ?.marker
+                ?.let(LanguageDetector::detectLanguage)
                 ?.takeUnless { it == SemanticLanguage.UNKNOWN }
                 ?: LanguageDetector
                     .detectLanguage(normalizedText)
