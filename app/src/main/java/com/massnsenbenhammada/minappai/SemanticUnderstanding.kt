@@ -25,6 +25,8 @@ enum class SemanticIntent(
     TRANSFER("تحويل أو سحب"),
     EXCHANGE("استبدال"),
     CLAIM_REWARD("استلام مكافأة"),
+    ACTIVATE("تفعيل"),
+    CHECK_IN("تسجيل الحضور"),
     DELETE("حذف"),
     SHARE("مشاركة"),
     CANCEL("إلغاء"),
@@ -269,6 +271,16 @@ object SemanticUnderstanding {
                 ),
             ),
             IntentRule(
+                SemanticIntent.ACTIVATE,
+                SemanticRisk.REVIEW_REQUIRED,
+                listOf("activate", "enable", "activer", "activer le code", "تفعيل", "فعّل"),
+            ),
+            IntentRule(
+                SemanticIntent.CHECK_IN,
+                SemanticRisk.LOW,
+                listOf("check in", "check-in", "daily check-in", "pointer", "pointage", "marquer ma presence", "تسجيل الحضور", "سجل حضورك"),
+            ),
+            IntentRule(
                 SemanticIntent.NAVIGATE,
                 SemanticRisk.LOW,
                 listOf(
@@ -308,6 +320,8 @@ object SemanticUnderstanding {
                     "video tasks",
                     "distribution de ton",
                     "concours de parrainage",
+                    "tirage au sort",
+                    "tirages au sort",
                     "ton giveaway",
                     "referral contest",
                     "referral program",
@@ -446,6 +460,38 @@ object SemanticUnderstanding {
             "cadeaux",
             "distribution de ton",
             "concours de parrainage",
+            "gagner",
+            "offres",
+            "vitrine",
+            "jeux",
+            "applications",
+            "sondages",
+            "vous avez",
+            "les moderateurs",
+            "publient",
+            "nouveaux codes",
+            "notre groupe",
+            "dans notre groupe",
+            "taches quotidiennes",
+            "regardez une publicite",
+            "publicite",
+            "aujourd hui",
+            "chaque semaine",
+            "clics illimites",
+            "illimites",
+            "etoiles",
+            "cadeaux",
+            "tirages",
+            "au sort",
+            "activer",
+        ).mapTo(mutableSetOf(), ::normalize)
+
+    private val englishMarkers =
+        setOf(
+            "the", "and", "you", "your", "click", "watch", "today",
+            "earn", "gold", "tasks", "invite", "friends", "daily",
+            "reward", "claim", "open", "view", "ads", "advertisement",
+            "complete", "get", "settings", "profile", "available",
         ).mapTo(mutableSetOf(), ::normalize)
 
     fun interpret(element: InspectionElement): SemanticInterpretation {
@@ -455,7 +501,10 @@ object SemanticUnderstanding {
         val intent = resolveIntent(match, normalizedText, element, role)
         val contextText = normalize(element.sectionTitle + " " + element.sectionDescription)
         val context = analyzeContext(contextText, intent)
-        val language = match?.marker?.let(::detectLanguage) ?: detectLanguage(normalizedText)
+        val language =
+            match?.marker?.let(::detectLanguage)
+                ?: detectLanguage(normalizedText).takeUnless { it == SemanticLanguage.UNKNOWN }
+                ?: detectLanguage(normalize(element.sectionTitle + " " + element.sectionDescription))
 
         return SemanticInterpretation(
             role = role,
@@ -583,12 +632,14 @@ object SemanticUnderstanding {
         if (value.isBlank()) return SemanticLanguage.UNKNOWN
         val hasArabic = value.any { it in '\u0600'..'\u06FF' }
         val hasLatin = value.any { it in 'a'..'z' }
-        val hasFrench = frenchMarkers.any { containsPhrase(value, it) }
+        val frenchScore = frenchMarkers.count { containsPhrase(value, it) }
+        val englishScore = englishMarkers.count { containsPhrase(value, it) }
         return when {
             hasArabic && hasLatin -> SemanticLanguage.MIXED
             hasArabic -> SemanticLanguage.ARABIC
-            hasFrench -> SemanticLanguage.FRENCH
-            hasLatin -> SemanticLanguage.ENGLISH
+            frenchScore > 0 && englishScore > 0 -> SemanticLanguage.MIXED
+            frenchScore > englishScore -> SemanticLanguage.FRENCH
+            englishScore > frenchScore -> SemanticLanguage.ENGLISH
             else -> SemanticLanguage.UNKNOWN
         }
     }
