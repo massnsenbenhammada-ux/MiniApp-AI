@@ -136,7 +136,7 @@ class MainActivity : Activity() {
                                     meaning.role.label,
                                     meaning.intent.label,
                                     meaning.risk.label,
-                                    "الثقة: " + (meaning.confidence * 100).toInt() + "%",
+                                    "مؤشر تقريبي: " + (meaning.confidence * 100).toInt() + "%",
                                     meaning.language.label,
                                     element.text,
                                 ).joinToString(" | ")
@@ -145,7 +145,8 @@ class MainActivity : Activity() {
                     timestamp + "\n" + if (elements.isBlank()) "لم يُستخرج نص ظاهر." else elements
                 }
             }
-        historyView.text = store.status() + "\n\n" + history
+        historyView.text =
+            store.status() + "\n\nمؤشر التصنيف تقريبي وليس احتمالاً إحصائياً.\n\n" + history
     }
 
     private fun configureStatusBar() {
