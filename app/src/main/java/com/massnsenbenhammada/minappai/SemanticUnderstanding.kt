@@ -278,7 +278,16 @@ object SemanticUnderstanding {
             IntentRule(
                 SemanticIntent.CHECK_IN,
                 SemanticRisk.LOW,
-                listOf("check in", "check-in", "daily check-in", "pointer", "pointage", "marquer ma presence", "تسجيل الحضور", "سجل حضورك"),
+                listOf(
+                    "check in",
+                    "check-in",
+                    "daily check-in",
+                    "pointer",
+                    "pointage",
+                    "marquer ma presence",
+                    "تسجيل الحضور",
+                    "سجل حضورك",
+                ),
             ),
             IntentRule(
                 SemanticIntent.NAVIGATE,
