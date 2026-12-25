@@ -17,7 +17,7 @@ internal object ContextAnalyzer {
     private const val BASE_CONFIDENCE = 0.58f
     private const val MIN_CONFIDENCE = 0.05f
     private const val MAX_CONFIDENCE = 0.95f
-    private val whitespaceRegex = Regex("""\\s+""")
+    private val whitespaceRegex = Regex("""\s+""")
 
     fun analyzeContext(
         contextText: String,
@@ -83,7 +83,7 @@ internal object ContextAnalyzer {
         }
 
         val wordEvidence =
-            marker.split(Regex("""\s+""")).size.coerceAtMost(MAX_EVIDENCE_WORDS) *
+            marker.split(whitespaceRegex).size.coerceAtMost(MAX_EVIDENCE_WORDS) *
                 WORD_CONFIDENCE_WEIGHT
         val roleEvidence =
             when (role) {
