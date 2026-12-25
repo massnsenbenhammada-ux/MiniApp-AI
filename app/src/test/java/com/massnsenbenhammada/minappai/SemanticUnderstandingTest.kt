@@ -399,6 +399,7 @@ class SemanticUnderstandingTest {
 
         assertEquals(SemanticIntent.ACTIVATE, result.intent)
         assertEquals(SemanticRisk.REVIEW_REQUIRED, result.risk)
+        assertEquals(SemanticLanguage.FRENCH, result.language)
     }
 
     @Test
