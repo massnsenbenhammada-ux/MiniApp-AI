@@ -166,7 +166,7 @@ internal object SemanticLexicon {
             IntentRule(
                 SemanticIntent.ACTIVATE,
                 SemanticRisk.REVIEW_REQUIRED,
-                listOf("activate", "enable", "activer", "activer le code", "تفعيل", "فعّل"),
+                listOf("activate", "enable", "activer", "active", "activez", "activer le code", "تفعيل", "فعّل"),
             ),
             IntentRule(
                 SemanticIntent.CHECK_IN,
