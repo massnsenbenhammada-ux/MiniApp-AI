@@ -23,6 +23,8 @@ enum class SemanticIntent(
     SUBMIT("إرسال أو تأكيد"),
     PURCHASE("شراء"),
     TRANSFER("تحويل أو سحب"),
+    EXCHANGE("استبدال"),
+    CLAIM_REWARD("استلام مكافأة"),
     DELETE("حذف"),
     SHARE("مشاركة"),
     CANCEL("إلغاء"),
@@ -128,6 +130,21 @@ object SemanticUnderstanding {
                 ),
             ),
             IntentRule(
+                SemanticIntent.EXCHANGE,
+                SemanticRisk.REVIEW_REQUIRED,
+                listOf(
+                    "exchange",
+                    "swap",
+                    "convert",
+                    "echanger",
+                    "convertir",
+                    "echanger des pieces",
+                    "استبدال",
+                    "تبادل",
+                    "تحويل العملات",
+                ),
+            ),
+            IntentRule(
                 SemanticIntent.PURCHASE,
                 SemanticRisk.REVIEW_REQUIRED,
                 listOf(
@@ -217,6 +234,26 @@ object SemanticUnderstanding {
                 ),
             ),
             IntentRule(
+                SemanticIntent.CLAIM_REWARD,
+                SemanticRisk.LOW,
+                listOf(
+                    "claim reward",
+                    "collect reward",
+                    "get reward",
+                    "claim",
+                    "collect",
+                    "redeem reward",
+                    "recuperer",
+                    "reclamer",
+                    "collecter",
+                    "obtenir la recompense",
+                    "استلم المكافأة",
+                    "استلام المكافأة",
+                    "احصل على المكافأة",
+                    "اجمع المكافأة",
+                ),
+            ),
+            IntentRule(
                 SemanticIntent.NAVIGATE,
                 SemanticRisk.LOW,
                 listOf(
@@ -230,6 +267,29 @@ object SemanticUnderstanding {
                     "فتح",
                     "عرض",
                     "انتقل",
+                    "shop",
+                    "store",
+                    "tasks",
+                    "task",
+                    "menu",
+                    "home",
+                    "profile",
+                    "settings",
+                    "boutique",
+                    "magasin",
+                    "taches",
+                    "missions",
+                    "accueil",
+                    "profil",
+                    "parametres",
+                    "reglages",
+                    "المتجر",
+                    "المهام",
+                    "القائمة",
+                    "الرئيسية",
+                    "الإعدادات",
+                    "الاعدادات",
+                    "الملف الشخصي",
                 ),
             ),
         )
@@ -242,6 +302,33 @@ object SemanticUnderstanding {
                 markers = rule.markers.map(::normalize),
             )
         }
+
+    private val clickableDestinationMarkers =
+        setOf(
+            "shop",
+            "store",
+            "tasks",
+            "task",
+            "menu",
+            "home",
+            "profile",
+            "settings",
+            "boutique",
+            "magasin",
+            "taches",
+            "missions",
+            "accueil",
+            "profil",
+            "parametres",
+            "reglages",
+            "المتجر",
+            "المهام",
+            "القائمة",
+            "الرئيسية",
+            "الإعدادات",
+            "الاعدادات",
+            "الملف الشخصي",
+        ).mapTo(mutableSetOf(), ::normalize)
 
     private val frenchMarkers =
         setOf(
@@ -284,12 +371,25 @@ object SemanticUnderstanding {
             "accéder",
             "acceder",
             "consulter",
+            "echanger",
+            "convertir",
+            "recuperer",
+            "reclamer",
+            "collecter",
+            "boutique",
+            "magasin",
+            "taches",
+            "missions",
+            "accueil",
+            "profil",
+            "parametres",
+            "reglages",
         ).mapTo(mutableSetOf(), ::normalize)
 
     fun interpret(element: InspectionElement): SemanticInterpretation {
         val normalizedText = normalize(element.text)
         val role = classifyRole(element.type.lowercase(Locale.ROOT), element.clickable)
-        val match = findIntentMatch(normalizedText)
+        val match = findIntentMatch(normalizedText, element.clickable)
         val intent = resolveIntent(match, normalizedText, element, role)
         val contextText = normalize(element.sectionTitle + " " + element.sectionDescription)
         val context = analyzeContext(contextText, intent)
@@ -305,10 +405,14 @@ object SemanticUnderstanding {
         )
     }
 
-    private fun findIntentMatch(text: String): RuleMatch? {
+    private fun findIntentMatch(
+        text: String,
+        clickable: Boolean,
+    ): RuleMatch? {
         for (rule in normalizedIntentRules) {
             val marker = rule.markers.firstOrNull { containsPhrase(text, it) }
             if (marker != null) {
+                if (!clickable && marker in clickableDestinationMarkers) continue
                 return RuleMatch(rule.intent, rule.risk, marker)
             }
         }
@@ -365,6 +469,9 @@ object SemanticUnderstanding {
             if (context.conflictsWithIntent) add("تعارض بين الفعل والسياق")
             if (role != SemanticRole.UNKNOWN) add("نوع العنصر: ${element.type}")
             if (element.clickable) add("Android يحدد العنصر قابلاً للنقر")
+            if (marker != null && !element.clickable) {
+                add("Android لا يحدد العنصر قابلاً للنقر؛ بقي الدور حسب النوع")
+            }
             if (marker == null) add("لا توجد مطابقة فعل معروفة؛ لم تُخترع وظيفة")
         }.joinToString("؛ ")
 
