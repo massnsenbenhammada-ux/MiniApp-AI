@@ -385,4 +385,53 @@ class SemanticUnderstandingTest {
         assertEquals(SemanticIntent.PURCHASE, result.intent)
         assertEquals(SemanticRisk.REVIEW_REQUIRED, result.risk)
     }
+
+    @Test
+    fun prioritizesLeadingActionOverVerbsEmbeddedInCardDescription() {
+        val result =
+            SemanticUnderstanding.interpret(
+                InspectionElement(
+                    "Active ÉVÉNEMENT D'HIVER Collectez des flocons, échangez-les contre des prix",
+                    "android.widget.Button",
+                    true,
+                ),
+            )
+
+        assertEquals(SemanticIntent.ACTIVATE, result.intent)
+        assertEquals(SemanticRisk.REVIEW_REQUIRED, result.risk)
+    }
+
+    @Test
+    fun recognizesFrenchStarDrawAndPromoDestinationsOnlyWhenClickable() {
+        val labels =
+            listOf(
+                "TIRAGE D'ÉTOILES",
+                "Codes dans notre groupe",
+                "Codes promo dans votre chaîne",
+            )
+
+        labels.forEach { label ->
+            val clickable =
+                SemanticUnderstanding.interpret(
+                    InspectionElement(label, "android.widget.Button", true),
+                )
+            val staticText =
+                SemanticUnderstanding.interpret(
+                    InspectionElement(label, "android.widget.TextView", false),
+                )
+
+            assertEquals(label, SemanticIntent.NAVIGATE, clickable.intent)
+            assertEquals(label, SemanticIntent.DISPLAY, staticText.intent)
+        }
+    }
+
+    @Test
+    fun detectsFrenchLanguageInPointezSimplementLabel() {
+        val result =
+            SemanticUnderstanding.interpret(
+                InspectionElement("Pointez simplement", "android.widget.TextView", false),
+            )
+
+        assertEquals(SemanticLanguage.FRENCH, result.language)
+    }
 }
