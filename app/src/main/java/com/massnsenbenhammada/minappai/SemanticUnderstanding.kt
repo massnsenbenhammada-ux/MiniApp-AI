@@ -54,6 +54,7 @@ data class SemanticInterpretation(
 object SemanticUnderstanding {
     private const val UNKNOWN_ROLE_CONFIDENCE = 0.08f
     private const val KNOWN_ROLE_CONFIDENCE = 0.16f
+    private const val EMPTY_TEXT_CONFIDENCE = 0.0f
     private const val NON_EMPTY_TEXT_CONFIDENCE = 0.06f
     private const val MAX_UNKNOWN_CONFIDENCE = 0.3f
     private const val WORD_CONFIDENCE_WEIGHT = 0.035f
@@ -291,8 +292,7 @@ object SemanticUnderstanding {
                     KNOWN_ROLE_CONFIDENCE
                 }
             val textEvidence =
-                if (element.text.isBlank()) NON_EMPTY_TEXT_CONFIDENCE - NON_EMPTY_TEXT_CONFIDENCE
-                else NON_EMPTY_TEXT_CONFIDENCE
+                if (element.text.isBlank()) EMPTY_TEXT_CONFIDENCE else NON_EMPTY_TEXT_CONFIDENCE
             return (roleEvidence + textEvidence).coerceIn(0.0f, MAX_UNKNOWN_CONFIDENCE)
         }
 
