@@ -17,7 +17,8 @@ object SemanticUnderstanding {
         val context = ContextAnalyzer.analyzeContext(contextText, intent)
         val language =
             match?.marker?.let(LanguageDetector::detectLanguage)
-                ?: LanguageDetector.detectLanguage(normalizedText)
+                ?: LanguageDetector
+                    .detectLanguage(normalizedText)
                     .takeUnless { it == SemanticLanguage.UNKNOWN }
                 ?: LanguageDetector.detectLanguage(contextText)
 
