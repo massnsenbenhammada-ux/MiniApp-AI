@@ -254,7 +254,15 @@ class SemanticUnderstandingTest {
 
     @Test
     fun classifiesDailyBonusAndSeasonPassCardsAsNavigationWhenClickable() {
-        val labels = listOf("Bonus quotidien", "Pass saisonnier", "Daily reward", "Tâches vidéo")
+        val labels =
+            listOf(
+                "Bonus quotidien",
+                "Pass saisonnier",
+                "Daily reward",
+                "Tâches vidéo",
+                "Distribution de TON",
+                "Concours de parrainage",
+            )
 
         labels.forEach { label ->
             val result =
