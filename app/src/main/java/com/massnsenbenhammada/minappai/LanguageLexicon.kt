@@ -99,6 +99,8 @@ internal object LanguageLexicon {
             "tirages",
             "au sort",
             "activer",
+            "active",
+            "activez",
         ).mapTo(mutableSetOf(), SemanticTextNormalizer::normalize)
     internal val englishMarkers =
         setOf(
