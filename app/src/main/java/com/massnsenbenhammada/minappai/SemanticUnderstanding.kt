@@ -156,7 +156,7 @@ object SemanticUnderstanding {
 
     private fun detectLanguage(value: String): SemanticLanguage {
         if (value.isBlank()) return SemanticLanguage.UNKNOWN
-        val hasArabic = value.any { it in '\\u0600'..'\\u06FF' }
+        val hasArabic = value.any { it in '\u0600'..'\u06FF' }
         val hasLatin = value.any { it in 'a'..'z' }
         val hasFrench = frenchMarkers.any { containsPhrase(value, normalize(it)) }
         return when {
