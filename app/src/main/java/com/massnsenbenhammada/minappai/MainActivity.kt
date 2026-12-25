@@ -67,19 +67,7 @@ class MainActivity : Activity() {
                 }
             },
         )
-        val historyScrollView =
-            ScrollView(this).apply {
-                isFillViewport = true
-                addView(historyView)
-            }
-        content.addView(
-            historyScrollView,
-            LinearLayout.LayoutParams(
-                LinearLayout.LayoutParams.MATCH_PARENT,
-                0,
-                1f,
-            ),
-        )
+        addScrollableHistory(content)
         setContentView(content)
 
         requestNotificationPermission()
@@ -154,6 +142,22 @@ class MainActivity : Activity() {
             }
         historyView.text =
             store.status() + "\n\nمؤشر التصنيف تقريبي وليس احتمالاً إحصائياً.\n\n" + history
+    }
+
+    private fun addScrollableHistory(content: LinearLayout) {
+        val historyScrollView =
+            ScrollView(this).apply {
+                isFillViewport = true
+                addView(historyView)
+            }
+        content.addView(
+            historyScrollView,
+            LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT,
+                0,
+                1f,
+            ),
+        )
     }
 
     private fun configureStatusBar() {
