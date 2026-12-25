@@ -424,7 +424,8 @@ object SemanticUnderstanding {
     }
 
     private fun normalize(value: String): String =
-        Normalizer.normalize(value.lowercase(Locale.ROOT), Normalizer.Form.NFD)
+        Normalizer
+            .normalize(value.lowercase(Locale.ROOT), Normalizer.Form.NFD)
             .replace(combiningMarksRegex, "")
             .replace('ـ', ' ')
             .replace(arabicDiacriticsRegex, "")

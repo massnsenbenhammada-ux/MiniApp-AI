@@ -136,8 +136,7 @@ object TelegramInspectionPolicy {
         }
     }
 
-    private fun visibleValue(node: AccessibilityNodeSnapshot): String =
-        (node.text ?: node.contentDescription).orEmpty().trim()
+    private fun visibleValue(node: AccessibilityNodeSnapshot): String = (node.text ?: node.contentDescription).orEmpty().trim()
 
     private fun contextForPrecedingLabels(
         inherited: SemanticContext,
@@ -164,7 +163,8 @@ object TelegramInspectionPolicy {
         val sectionTitle: String = "",
         val sectionDescription: String = "",
     ) {
-        fun withLabel(label: String): SemanticContext = if (sectionTitle.isBlank()) {
+        fun withLabel(label: String): SemanticContext =
+            if (sectionTitle.isBlank()) {
                 copy(sectionTitle = label.take(MAX_CONTEXT_LENGTH))
             } else {
                 copy(
