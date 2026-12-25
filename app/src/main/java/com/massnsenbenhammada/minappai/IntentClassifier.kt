@@ -5,15 +5,19 @@ internal object IntentClassifier {
         text: String,
         clickable: Boolean,
     ): RuleMatch? {
-        for (rule in SemanticLexicon.normalizedIntentRules) {
-            val marker =
-                rule.markers.firstOrNull { SemanticTextNormalizer.containsPhrase(text, it) }
-            if (marker != null) {
-                if (!clickable && marker in SemanticLexicon.clickableDestinationMarkers) continue
-                return RuleMatch(rule.intent, rule.risk, marker)
+        val candidates =
+            SemanticLexicon.normalizedIntentRules.flatMap { rule ->
+                rule.markers.mapNotNull { marker ->
+                    if (!clickable && marker in SemanticLexicon.clickableDestinationMarkers) {
+                        return@mapNotNull null
+                    }
+                    val pattern =
+                        Regex("""(^|[^\\p{L}\\p{N}])${Regex.escape(marker)}([^\\p{L}\\p{N}]|$)""")
+                    val match = pattern.find(text) ?: return@mapNotNull null
+                    match.range.first to RuleMatch(rule.intent, rule.risk, marker)
+                }
             }
-        }
-        return null
+        return candidates.minByOrNull { it.first }?.second
     }
 
     fun resolveIntent(
