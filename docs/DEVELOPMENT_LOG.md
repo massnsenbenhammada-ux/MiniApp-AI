@@ -72,7 +72,7 @@
 
 ## 2026-12-25 — ODRCA-Plus: SemanticUnderstanding LargeClass extraction
 
-- Observe: inspected PR #5's actual GitHub Actions run #51821056878 and its required preflight job log. The formatter-diff gate passed; Detekt failed at `SemanticUnderstanding.kt:66:8` with `LargeClass`. The seven/eight downstream checks did not run and are not counted as passes.
+- Observe: inspected PR #5's actual GitHub Actions run #51821056878 and its required preflight job log. The formatter-diff gate passed; Detekt failed at `SemanticUnderstanding.kt:66:8` with `LargeClass`. All eight downstream checks did not run and are not counted as passes.
 - Correlate: the 715-line `SemanticUnderstanding` object owned the intent rules, destination markers, French/English language markers, normalization, language detection, role classification, intent resolution, context analysis, evidence, and confidence.
 - Diagnose: excessive class responsibility was the root cause. This is not a configuration/threshold problem. No Detekt rule was suppressed or weakened.
 - Predictive risk review: preserving rule priority is essential because purchase/exchange/reward verbs overlap; language fallback and context scoring must remain stable; lexical intent must remain independent from Android clickability; destination nouns remain navigation candidates only when Android says clickable. The refactor adds no dependencies and does not touch Accessibility extraction, Android permissions, persistence, sensitive-data filtering, network behavior, or task execution.
@@ -87,3 +87,13 @@
 - Diagnose: this was not a new semantic/compiler defect; the committed source had not yet been normalized to the formatter's required layout. No check was disabled and no threshold was changed.
 - Repair: applied the exact formatter diff: removed the extra blank line before the lexicon object close, expanded the four model data classes to ktlint's multiline declaration form, split the Normalizer call, and split the language-detector call chain.
 - Confirm: final-head CI remains pending. Latest source head before this documentation update was `2125ccf1973541111aa88dd7a89053705bc8d342`; documentation updates advance the branch again, so the exact resulting PR head must receive the final run.
+
+
+## 2026-12-25 — ODRCA-Plus: language fallback regression and repair
+
+- Observe: Android CI run #51828900117 on head `fa8e21ec95028a83e87809c4c6b2f1f6c33c11a2` passed preflight, Detekt, ktlint, Android Lint, Build APK, Semgrep, and secret scanning. Unit tests failed 2 of 39 tests; Kover also failed because it depends on the unit-test task.
+- Correlate: the failing cases were `Pointer` with French section context and the complete French phrase `Regardez une publicité pour pointer aujourd'hui`. The matched intent marker was `pointer`, which by itself has no reliable language marker.
+- Diagnose: `match?.marker?.let(LanguageDetector::detectLanguage)` returned the non-null enum value UNKNOWN. The Elvis chain therefore stopped and never tried the full text or section context. The dictionary was present; the fallback control flow was wrong.
+- Predictive risk review: use the marker's language only when it is not UNKNOWN; otherwise try the full element text and then context. This preserves UNKNOWN for truly ambiguous labels while allowing strong surrounding French evidence. It does not alter the detected intent, role, risk, confidence, clickability, permissions, privacy, or read-only behavior.
+- Repair: applied `.takeUnless { it == SemanticLanguage.UNKNOWN }` to the marker-derived language before the existing full-text/context fallbacks. The two existing failing regression tests exercise the exact cases.
+- Confirm: pending complete CI on the updated final PR head. Kover's failure is recorded as downstream fallout from the failing unit tests, not as an independent coverage failure.
