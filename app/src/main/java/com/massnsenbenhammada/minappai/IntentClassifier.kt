@@ -12,7 +12,7 @@ internal object IntentClassifier {
                         return@mapNotNull null
                     }
                     val pattern =
-                        Regex("""(^|[^\\p{L}\\p{N}])${Regex.escape(marker)}([^\\p{L}\\p{N}]|$)""")
+                        Regex("""(^|[^\p{L}\p{N}])${Regex.escape(marker)}([^\p{L}\p{N}]|$)""")
                     val match = pattern.find(text) ?: return@mapNotNull null
                     match.range.first to RuleMatch(rule.intent, rule.risk, marker)
                 }
