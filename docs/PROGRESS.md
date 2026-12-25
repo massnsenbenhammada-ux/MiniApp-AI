@@ -152,3 +152,13 @@ The current Phase 2 status and its existing acceptance evidence are unchanged by
 
 
 - **Formatting preflight follow-up:** run #51828571157 on intermediate head `f2b04b9ab23994ad8d7acaa7384f85eab839f3d8` stopped because `ktlintFormat` would make four formatting-only changes in `SemanticLexicon.kt`, `SemanticModels.kt`, `SemanticTextNormalizer.kt`, and `SemanticUnderstanding.kt`. All eight downstream jobs were skipped. Applied exactly those formatter-reported changes without changing behavior or rules. Latest source head before this documentation update: `2125ccf1973541111aa88dd7a89053705bc8d342`. Final-head CI remains pending.
+
+
+## 2026-12-25 — ODRCA-Plus: language fallback regression found by unit tests
+
+- **Observe:** run #51828900117 on intermediate head `fa8e21ec95028a83e87809c4c6b2f1f6c33c11a2` passed the required preflight, Detekt, ktlint, Android Lint, APK build, Semgrep, and secret scanning. Unit tests reported 2 failures out of 39; Kover failed downstream because the unit-test task failed.
+- **Correlate:** both failures involved a matched intent marker whose language was UNKNOWN (`pointer`) while the full visible label or section description contained clear French markers.
+- **Diagnose:** the Elvis fallback treated `SemanticLanguage.UNKNOWN` as a non-null result, so it never evaluated the full element text or context. This was a language-fallback control-flow defect, not missing French vocabulary or a test-environment issue.
+- **Predictive risk:** changing fallback order could mislabel short ambiguous markers. Mitigation: accept the marker language only when it is not UNKNOWN; otherwise try the complete element text, then section title/description. If all remain ambiguous, preserve UNKNOWN. Intent, role, risk, confidence, clickability, and execution boundaries remain unchanged.
+- **Repair:** PR #5 now applies `.takeUnless { it == SemanticLanguage.UNKNOWN }` to the marker-derived language before falling back to the full text and context. Existing regression tests cover both reported examples.
+- **Confirm:** pending CI on the updated final PR head. The failed run remains recorded as evidence; its Kover failure is not an independent coverage defect.
