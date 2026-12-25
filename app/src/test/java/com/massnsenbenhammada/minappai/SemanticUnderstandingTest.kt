@@ -149,6 +149,7 @@ class SemanticUnderstandingTest {
         assertEquals(SemanticIntent.DISPLAY, input.intent)
         assertEquals(SemanticRole.CHECKABLE, checkable.role)
     }
+
     @Test
     fun conflictingContextReducesConfidenceButKeepsExplicitHighRiskLabel() {
         val isolated =
