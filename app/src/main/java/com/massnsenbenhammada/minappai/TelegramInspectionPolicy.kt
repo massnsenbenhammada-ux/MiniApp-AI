@@ -98,10 +98,20 @@ object TelegramInspectionPolicy {
         result: MutableList<InspectionElement>,
         context: SemanticContext,
     ) {
-        if (depth > MAX_DEPTH || visited[0] >= MAX_NODES) return
+        if (hasReachedTraversalLimit(depth, visited)) return
         visited[0] += 1
+        if (isSensitiveNode(node)) return
 
-        val sensitive =
+        appendVisibleElement(node, context, result)
+        val descendantContext = contextForNode(node, context)
+        collectChildren(node.children, depth, visited, result, descendantContext)
+    }
+
+    private fun hasReachedTraversalLimit(depth: Int, visited: IntArray): Boolean =
+        depth > MAX_DEPTH || visited[0] >= MAX_NODES
+
+    private fun isSensitiveNode(node: AccessibilityNodeSnapshot): Boolean =
+        node.sensitive ||
             isSensitiveMetadata(
                 node.editable,
                 node.password,
@@ -110,9 +120,13 @@ object TelegramInspectionPolicy {
                 node.text,
                 node.contentDescription,
             )
-        if (sensitive || node.sensitive) return
 
-        val value = (node.text ?: node.contentDescription).orEmpty().trim()
+    private fun appendVisibleElement(
+        node: AccessibilityNodeSnapshot,
+        context: SemanticContext,
+        result: MutableList<InspectionElement>,
+    ) {
+        val value = visibleValue(node)
         if (value.isNotEmpty()) {
             result +=
                 InspectionElement(
@@ -123,37 +137,47 @@ object TelegramInspectionPolicy {
                     sectionDescription = context.sectionDescription,
                 )
         }
+    }
 
-        val descendantContext =
-            if (value.isNotEmpty() && !node.clickable) {
-                context.withLabel(value)
-            } else {
-                context
-            }
+    private fun contextForNode(
+        node: AccessibilityNodeSnapshot,
+        inherited: SemanticContext,
+    ): SemanticContext {
+        val value = visibleValue(node)
+        return if (value.isNotEmpty() && !node.clickable) {
+            inherited.withLabel(value)
+        } else {
+            inherited
+        }
+    }
+
+    private fun collectChildren(
+        children: List<AccessibilityNodeSnapshot>,
+        depth: Int,
+        visited: IntArray,
+        result: MutableList<InspectionElement>,
+        descendantContext: SemanticContext,
+    ) {
         val precedingLabels = mutableListOf<String>()
-        for (child in node.children) {
+        for (child in children) {
             if (visited[0] >= MAX_NODES) break
             val childContext = contextForPrecedingLabels(descendantContext, precedingLabels)
             collect(child, depth + 1, visited, result, childContext)
-            val childLabel = (child.text ?: child.contentDescription).orEmpty().trim()
-            if (
-                childLabel.isNotEmpty() &&
-                !child.clickable &&
-                !isSensitiveMetadata(
-                    child.editable,
-                    child.password,
-                    child.className,
-                    child.viewIdResourceName,
-                    child.text,
-                    child.contentDescription,
-                ) &&
-                !child.sensitive
-            ) {
+            val childLabel = safeContextLabel(child)
+            if (childLabel != null) {
                 precedingLabels += childLabel.take(MAX_CONTEXT_LENGTH)
                 while (precedingLabels.size > 2) precedingLabels.removeAt(0)
             }
         }
     }
+
+    private fun safeContextLabel(node: AccessibilityNodeSnapshot): String? {
+        if (isSensitiveNode(node)) return null
+        return visibleValue(node).takeIf(String::isNotEmpty)
+    }
+
+    private fun visibleValue(node: AccessibilityNodeSnapshot): String =
+        (node.text ?: node.contentDescription).orEmpty().trim()
 
     private fun contextForPrecedingLabels(
         inherited: SemanticContext,

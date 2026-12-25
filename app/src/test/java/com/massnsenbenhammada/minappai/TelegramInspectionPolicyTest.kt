@@ -128,6 +128,29 @@ class TelegramInspectionPolicyTest {
         )
     }
 
+    @Test
+    fun doesNotUseSensitiveSiblingAsSectionContext() {
+        val section =
+            node(
+                "android.widget.FrameLayout",
+                children =
+                    listOf(
+                        node("android.widget.TextView", "Password"),
+                        node("android.widget.Button", "Continue", clickable = true),
+                    ),
+            )
+
+        val result =
+            TelegramInspectionPolicy.extract(
+                TelegramInspectionPolicy.TELEGRAM_PACKAGE,
+                webView(children = listOf(section)),
+            )
+        val button = result?.single { it.text == "Continue" }
+
+        assertEquals("", button?.sectionTitle)
+        assertEquals("", button?.sectionDescription)
+    }
+
     private fun webView(
         text: String? = null,
         children: List<AccessibilityNodeSnapshot> = emptyList(),
