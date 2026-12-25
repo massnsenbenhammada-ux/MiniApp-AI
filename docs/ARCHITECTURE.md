@@ -97,3 +97,8 @@ The target design should separate:
 - **Task Journal & Reporter:** durable per-step outcomes and honest user-facing status.
 
 Do not implement these components as part of a documentation-only change. Each execution capability requires its own approved phase, platform feasibility review, threat/privacy review, automated regression coverage, and real-device validation.
+
+
+## Semantic knowledge base
+
+The approved Phase 2 semantic-knowledge-base design, data contract, external-resource licensing policy, offline/privacy requirements, rollout increments, and acceptance criteria are specified in [SEMANTIC_KNOWLEDGE_BASE.md](SEMANTIC_KNOWLEDGE_BASE.md). This is a design decision only; no external lexical corpus is bundled and no runtime behavior changes until the relevant implementation PR is reviewed and validated.
