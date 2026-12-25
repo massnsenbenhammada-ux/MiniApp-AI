@@ -162,3 +162,10 @@ The current Phase 2 status and its existing acceptance evidence are unchanged by
 - **Predictive risk:** changing fallback order could mislabel short ambiguous markers. Mitigation: accept the marker language only when it is not UNKNOWN; otherwise try the complete element text, then section title/description. If all remain ambiguous, preserve UNKNOWN. Intent, role, risk, confidence, clickability, and execution boundaries remain unchanged.
 - **Repair:** PR #5 now applies `.takeUnless { it == SemanticLanguage.UNKNOWN }` to the marker-derived language before falling back to the full text and context. Existing regression tests cover both reported examples.
 - **Confirm:** Android CI run #51830124143 passed on exact PR #5 head `a62e25dc2dff3c1721f5842ed07c63464aae84e9`: ODRCA-Plus preflight and all eight downstream jobs PASS (9/9). The earlier unit-test failure and dependent Kover failure remain recorded as regression evidence on their intermediate SHA; they are not current failures. Corrected APK physical-device/Telegram validation remains pending. PR #5 remains open/unmerged; `main` is unchanged; no Phase 3 transition is authorized.
+
+
+## 2026-12-25 — Winter-event card navigation regression
+- Added a narrow, reviewed disambiguation for the observed clickable `Active ÉVÉNEMENT D'HIVER ...` composite card: it is NAVIGATE because tapping it opens the event page; `Active` alone remains ACTIVATE.
+- Added regression coverage for clickable composite navigation, standalone activation, and non-clickable static display.
+- This is a semantic-classification correction only. It does not add click execution or mark Phase 2 complete.
+- Final-head CI is pending; no Phase transition or PR merge is claimed.
