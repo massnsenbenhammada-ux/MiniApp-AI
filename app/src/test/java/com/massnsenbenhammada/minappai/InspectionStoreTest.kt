@@ -46,14 +46,19 @@ class InspectionStoreTest {
                 InspectionStore.PREFERENCES_NAME,
                 android.content.Context.MODE_PRIVATE,
             )
-        preferences.edit()
+        preferences
+            .edit()
             .putString(
                 "history",
                 """[{"timestamp":1,"elements":[{"text":"Old","type":"TextView","clickable":false}]}]""",
             )
             .commit()
 
-        val legacy = store.load().single().elements.single()
+        val legacy =
+            store.load()
+                .single()
+                .elements
+                .single()
         assertEquals("", legacy.sectionTitle)
         assertEquals("", legacy.sectionDescription)
 
@@ -69,7 +74,11 @@ class InspectionStoreTest {
             ),
         )
 
-        val saved = store.load().last().elements.single()
+        val saved =
+            store.load()
+                .last()
+                .elements
+                .single()
         assertEquals("Tâches vidéo", saved.sectionTitle)
         assertEquals("Regardez des vidéos", saved.sectionDescription)
     }

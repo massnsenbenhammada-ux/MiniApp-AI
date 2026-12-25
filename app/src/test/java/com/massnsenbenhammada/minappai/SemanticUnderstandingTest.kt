@@ -61,7 +61,6 @@ class SemanticUnderstandingTest {
         assertTrue(result.confidence < 0.6f)
     }
 
-
     @Test
     fun classifiesFrenchMiniAppActions() {
         val cases =
@@ -82,7 +81,6 @@ class SemanticUnderstandingTest {
             assertEquals(label, expectedIntent, result.intent)
         }
     }
-
 
     @Test
     fun unknownClickableLabelRemainsUnknownWithLowConfidence() {
