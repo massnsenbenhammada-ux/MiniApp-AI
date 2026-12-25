@@ -17,6 +17,7 @@ internal object ContextAnalyzer {
     private const val BASE_CONFIDENCE = 0.58f
     private const val MIN_CONFIDENCE = 0.05f
     private const val MAX_CONFIDENCE = 0.95f
+
     fun analyzeContext(
         contextText: String,
         intent: SemanticIntent,
@@ -24,7 +25,8 @@ internal object ContextAnalyzer {
         var supportsIntent = false
         var conflictsWithIntent = false
         for (rule in SemanticLexicon.normalizedIntentRules) {
-            val hasMarker = rule.markers.any { SemanticTextNormalizer.containsPhrase(contextText, it) }
+            val hasMarker =
+                rule.markers.any { SemanticTextNormalizer.containsPhrase(contextText, it) }
             if (hasMarker) {
                 if (rule.intent == intent) {
                     supportsIntent = true
@@ -35,6 +37,7 @@ internal object ContextAnalyzer {
         }
         return ContextEvidence(supportsIntent, conflictsWithIntent)
     }
+
     fun buildEvidence(
         marker: String?,
         role: SemanticRole,
@@ -59,6 +62,7 @@ internal object ContextAnalyzer {
             }
             if (marker == null) add("لا توجد مطابقة فعل معروفة؛ لم تُخترع وظيفة")
         }.joinToString("؛ ")
+
     fun calculateConfidence(
         marker: String?,
         role: SemanticRole,
