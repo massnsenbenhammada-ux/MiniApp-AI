@@ -2,7 +2,9 @@ package com.massnsenbenhammada.minappai
 
 import java.util.Locale
 
-enum class SemanticRole(val label: String) {
+enum class SemanticRole(
+    val label: String,
+) {
     BUTTON("زر"),
     LINK("رابط"),
     INPUT("حقل إدخال"),
@@ -11,7 +13,9 @@ enum class SemanticRole(val label: String) {
     UNKNOWN("غير محدد"),
 }
 
-enum class SemanticIntent(val label: String) {
+enum class SemanticIntent(
+    val label: String,
+) {
     NAVIGATE("تنقّل"),
     SEARCH("بحث"),
     AUTHENTICATE("مصادقة"),
@@ -27,7 +31,9 @@ enum class SemanticIntent(val label: String) {
     UNKNOWN("غير معروف"),
 }
 
-enum class SemanticRisk(val label: String) {
+enum class SemanticRisk(
+    val label: String,
+) {
     LOW("منخفض"),
     REVIEW_REQUIRED("يتطلب مراجعة وموافقة"),
 }
@@ -157,7 +163,10 @@ object SemanticUnderstanding {
         )
     }
 
-    private fun classifyRole(type: String, clickable: Boolean): SemanticRole =
+    private fun classifyRole(
+        type: String,
+        clickable: Boolean,
+    ): SemanticRole =
         when {
             type.contains("edittext") || type.contains("textfield") -> SemanticRole.INPUT
             type.contains("checkbox") ||
