@@ -172,7 +172,7 @@ object TelegramInspectionPolicy {
     }
 
     private fun safeContextLabel(node: AccessibilityNodeSnapshot): String? {
-        if (isSensitiveNode(node)) return null
+        if (node.clickable || isSensitiveNode(node)) return null
         return visibleValue(node).takeIf(String::isNotEmpty)
     }
 

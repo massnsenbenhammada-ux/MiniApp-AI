@@ -151,6 +151,29 @@ class TelegramInspectionPolicyTest {
         assertEquals("", button?.sectionDescription)
     }
 
+    @Test
+    fun doesNotUseClickableSiblingAsSectionContext() {
+        val section =
+            node(
+                "android.widget.FrameLayout",
+                children =
+                    listOf(
+                        node("android.widget.Button", "Open another section", clickable = true),
+                        node("android.widget.Button", "Continue", clickable = true),
+                    ),
+            )
+
+        val result =
+            TelegramInspectionPolicy.extract(
+                TelegramInspectionPolicy.TELEGRAM_PACKAGE,
+                webView(children = listOf(section)),
+            )
+        val button = result?.last { it.text == "Continue" }
+
+        assertEquals("", button?.sectionTitle)
+        assertEquals("", button?.sectionDescription)
+    }
+
     private fun webView(
         text: String? = null,
         children: List<AccessibilityNodeSnapshot> = emptyList(),
