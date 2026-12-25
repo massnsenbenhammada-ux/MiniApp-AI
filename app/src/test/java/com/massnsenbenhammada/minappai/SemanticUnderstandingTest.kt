@@ -288,4 +288,79 @@ class SemanticUnderstandingTest {
         assertEquals(SemanticRisk.REVIEW_REQUIRED, result.risk)
         assertEquals(SemanticLanguage.FRENCH, result.language)
     }
+
+    @Test
+    fun detectsFrenchLabelsFromTheObservedMiniAppSamples() {
+        val frenchLabels =
+            listOf(
+                "GAGNER DE L'OR",
+                "Plus d'offres",
+                "Publicitez ici",
+                "TON / 7 jours, clics illimités",
+                "TIRAGES AU SORT",
+                "Vous avez un code promo ?",
+                "Les modérateurs publient de nouveaux codes dans notre groupe",
+                "TÂCHES QUOTIDIENNES",
+                "Regardez une publicité pour pointer aujourd'hui",
+            )
+
+        frenchLabels.forEach { label ->
+            val result =
+                SemanticUnderstanding.interpret(
+                    InspectionElement(label, "android.widget.TextView", false),
+                )
+            assertEquals(label, SemanticLanguage.FRENCH, result.language)
+        }
+    }
+
+    @Test
+    fun doesNotGuessLanguageForAmbiguousShortPromoLabel() {
+        val result =
+            SemanticUnderstanding.interpret(
+                InspectionElement("CODE PROMO", "android.widget.TextView", false),
+            )
+
+        assertEquals(SemanticLanguage.UNKNOWN, result.language)
+    }
+
+    @Test
+    fun recognizesActivationAndCheckInActionsWithoutGrantingClickability() {
+        val activate =
+            SemanticUnderstanding.interpret(
+                InspectionElement("ACTIVER", "android.widget.Button", false),
+            )
+        val checkIn =
+            SemanticUnderstanding.interpret(
+                InspectionElement(
+                    "Pointer",
+                    "android.widget.Button",
+                    false,
+                    sectionTitle = "TÂCHES QUOTIDIENNES",
+                    sectionDescription = "Regardez une publicité pour pointer aujourd'hui",
+                ),
+            )
+
+        assertEquals(SemanticIntent.ACTIVATE, activate.intent)
+        assertEquals(SemanticRisk.REVIEW_REQUIRED, activate.risk)
+        assertEquals(SemanticLanguage.FRENCH, activate.language)
+        assertEquals(SemanticIntent.CHECK_IN, checkIn.intent)
+        assertEquals(SemanticLanguage.FRENCH, checkIn.language)
+        assertTrue(checkIn.evidence.contains("Android لا يحدد العنصر قابلاً للنقر"))
+    }
+
+    @Test
+    fun recognizesFrenchGiveawayDestinationsOnlyWhenClickable() {
+        val clickable =
+            SemanticUnderstanding.interpret(
+                InspectionElement("TIRAGES AU SORT", "android.widget.Button", true),
+            )
+        val staticText =
+            SemanticUnderstanding.interpret(
+                InspectionElement("TIRAGES AU SORT", "android.widget.TextView", false),
+            )
+
+        assertEquals(SemanticIntent.NAVIGATE, clickable.intent)
+        assertEquals(SemanticIntent.DISPLAY, staticText.intent)
+        assertEquals(SemanticLanguage.FRENCH, clickable.language)
+    }
 }
