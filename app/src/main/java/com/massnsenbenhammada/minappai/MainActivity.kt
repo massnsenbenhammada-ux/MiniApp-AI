@@ -67,17 +67,24 @@ class MainActivity : Activity() {
                 }
             },
         )
-        content.addView(historyView)
-        val scrollView =
+        val historyScrollView =
             ScrollView(this).apply {
                 isFillViewport = true
-                addView(content)
+                addView(historyView)
             }
-        setContentView(scrollView)
+        content.addView(
+            historyScrollView,
+            LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT,
+                0,
+                1f,
+            ),
+        )
+        setContentView(content)
 
         requestNotificationPermission()
         configureStatusBar()
-        applySystemBarInsets(scrollView)
+        applySystemBarInsets(content)
         refreshHistory()
     }
 
