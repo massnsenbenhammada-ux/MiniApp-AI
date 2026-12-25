@@ -151,4 +151,26 @@ class SemanticUnderstandingTest {
         assertEquals(SemanticIntent.DISPLAY, input.intent)
         assertEquals(SemanticRole.CHECKABLE, checkable.role)
     }
+    @Test
+    fun conflictingContextReducesConfidenceButKeepsExplicitHighRiskLabel() {
+        val isolated =
+            SemanticUnderstanding.interpret(
+                InspectionElement("Buy now", "android.widget.Button", true),
+            )
+        val conflicting =
+            SemanticUnderstanding.interpret(
+                InspectionElement(
+                    "Buy now",
+                    "android.widget.Button",
+                    true,
+                    sectionTitle = "Delete account",
+                ),
+            )
+
+        assertTrue(conflicting.confidence < isolated.confidence)
+        assertEquals(SemanticIntent.PURCHASE, conflicting.intent)
+        assertEquals(SemanticRisk.REVIEW_REQUIRED, conflicting.risk)
+        assertTrue(conflicting.evidence.contains("تعارض بين الفعل والسياق"))
+    }
+
 }

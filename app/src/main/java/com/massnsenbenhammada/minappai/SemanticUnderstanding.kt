@@ -52,113 +52,278 @@ data class SemanticInterpretation(
 )
 
 object SemanticUnderstanding {
+    private const val UNKNOWN_ROLE_CONFIDENCE = 0.08f
+    private const val KNOWN_ROLE_CONFIDENCE = 0.16f
+    private const val NON_EMPTY_TEXT_CONFIDENCE = 0.06f
+    private const val MAX_UNKNOWN_CONFIDENCE = 0.3f
+    private const val WORD_CONFIDENCE_WEIGHT = 0.035f
+    private const val MAX_EVIDENCE_WORDS = 3
+    private const val BUTTON_ROLE_WEIGHT = 0.12f
+    private const val INPUT_ROLE_WEIGHT = 0.04f
+    private const val TEXT_ROLE_WEIGHT = 0.07f
+    private const val CONTEXT_CONFIDENCE_WEIGHT = 0.12f
+    private const val CONFLICT_CONFIDENCE_PENALTY = 0.18f
+    private const val CLICK_CONFIDENCE_WEIGHT = 0.04f
+    private const val BASE_CONFIDENCE = 0.58f
+    private const val MIN_CONFIDENCE = 0.05f
+    private const val MAX_CONFIDENCE = 0.95f
+
+    private val whitespaceRegex = Regex("""\s+""")
+    private val combiningMarksRegex = Regex("""\p{Mn}+""")
+    private val arabicDiacriticsRegex = Regex("""[\u064B-\u065F\u0670]""")
+
     private data class IntentRule(
         val intent: SemanticIntent,
         val risk: SemanticRisk,
         val markers: List<String>,
     )
 
+    private data class NormalizedIntentRule(
+        val intent: SemanticIntent,
+        val risk: SemanticRisk,
+        val markers: List<String>,
+    )
+
+    private data class RuleMatch(
+        val intent: SemanticIntent,
+        val risk: SemanticRisk,
+        val marker: String,
+    )
+
+    private data class ContextEvidence(
+        val supportsIntent: Boolean,
+        val conflictsWithIntent: Boolean,
+    )
+
     private val intentRules =
         listOf(
-            IntentRule(SemanticIntent.DELETE, SemanticRisk.REVIEW_REQUIRED, listOf("delete", "remove", "supprimer", "effacer", "حذف", "إزالة", "مسح")),
-            IntentRule(SemanticIntent.TRANSFER, SemanticRisk.REVIEW_REQUIRED, listOf("transfer", "withdraw", "send money", "transférer", "transferer", "retirer", "retrait", "تحويل", "سحب", "إرسال الأموال")),
-            IntentRule(SemanticIntent.PURCHASE, SemanticRisk.REVIEW_REQUIRED, listOf("buy", "purchase", "pay", "checkout", "acheter", "achat", "payer", "paiement", "commander", "شراء", "ادفع", "الدفع", "اشتر")),
-            IntentRule(SemanticIntent.SHARE, SemanticRisk.REVIEW_REQUIRED, listOf("share", "publish", "post", "partager", "publier", "مشاركة", "نشر")),
+            IntentRule(
+                SemanticIntent.DELETE,
+                SemanticRisk.REVIEW_REQUIRED,
+                listOf("delete", "remove", "supprimer", "effacer", "حذف", "إزالة", "مسح"),
+            ),
+            IntentRule(
+                SemanticIntent.TRANSFER,
+                SemanticRisk.REVIEW_REQUIRED,
+                listOf(
+                    "transfer", "withdraw", "send money", "transférer", "transferer",
+                    "retirer", "retrait", "تحويل", "سحب", "إرسال الأموال",
+                ),
+            ),
+            IntentRule(
+                SemanticIntent.PURCHASE,
+                SemanticRisk.REVIEW_REQUIRED,
+                listOf(
+                    "buy", "purchase", "pay", "checkout", "acheter", "achat", "payer",
+                    "paiement", "commander", "شراء", "ادفع", "الدفع", "اشتر",
+                ),
+            ),
+            IntentRule(
+                SemanticIntent.SHARE,
+                SemanticRisk.REVIEW_REQUIRED,
+                listOf("share", "publish", "post", "partager", "publier", "مشاركة", "نشر"),
+            ),
             IntentRule(
                 SemanticIntent.AUTHENTICATE,
                 SemanticRisk.REVIEW_REQUIRED,
-                listOf("sign in", "log in", "login", "password", "verify", "se connecter", "connexion", "vérifier", "verifier", "authentifier", "mot de passe", "code de vérification", "تسجيل الدخول", "كلمة المرور", "تحقق"),
+                listOf(
+                    "sign in", "log in", "login", "password", "verify", "se connecter",
+                    "connexion", "vérifier", "verifier", "authentifier", "mot de passe",
+                    "code de vérification", "تسجيل الدخول", "كلمة المرور", "تحقق",
+                ),
             ),
-            IntentRule(SemanticIntent.SEARCH, SemanticRisk.LOW, listOf("search", "find", "rechercher", "chercher", "recherche", "بحث", "ابحث")),
-            IntentRule(SemanticIntent.BACK, SemanticRisk.LOW, listOf("back", "retour", "précédent", "precedent", "رجوع", "عودة")),
-            IntentRule(SemanticIntent.CANCEL, SemanticRisk.REVIEW_REQUIRED, listOf("cancel", "annuler", "إلغاء")),
-            IntentRule(SemanticIntent.CLOSE, SemanticRisk.LOW, listOf("close", "fermer", "إغلاق", "غلق")),
-            IntentRule(SemanticIntent.REFRESH, SemanticRisk.LOW, listOf("refresh", "reload", "actualiser", "rafraîchir", "تحديث", "إعادة التحميل")),
-            IntentRule(SemanticIntent.SUBMIT, SemanticRisk.LOW, listOf("submit", "continue", "confirm", "next", "valider", "continuer", "confirmer", "suivant", "soumettre", "إرسال", "متابعة", "تأكيد", "التالي")),
-            IntentRule(SemanticIntent.NAVIGATE, SemanticRisk.LOW, listOf("open", "view", "go to", "ouvrir", "accéder", "acceder", "consulter", "فتح", "عرض", "انتقل")),
+            IntentRule(
+                SemanticIntent.SEARCH,
+                SemanticRisk.LOW,
+                listOf("search", "find", "rechercher", "chercher", "recherche", "بحث", "ابحث"),
+            ),
+            IntentRule(
+                SemanticIntent.BACK,
+                SemanticRisk.LOW,
+                listOf("back", "retour", "précédent", "precedent", "رجوع", "عودة"),
+            ),
+            IntentRule(
+                SemanticIntent.CANCEL,
+                SemanticRisk.REVIEW_REQUIRED,
+                listOf("cancel", "annuler", "إلغاء"),
+            ),
+            IntentRule(
+                SemanticIntent.CLOSE,
+                SemanticRisk.LOW,
+                listOf("close", "fermer", "إغلاق", "غلق"),
+            ),
+            IntentRule(
+                SemanticIntent.REFRESH,
+                SemanticRisk.LOW,
+                listOf("refresh", "reload", "actualiser", "rafraîchir", "تحديث", "إعادة التحميل"),
+            ),
+            IntentRule(
+                SemanticIntent.SUBMIT,
+                SemanticRisk.LOW,
+                listOf(
+                    "submit", "continue", "confirm", "next", "valider", "continuer",
+                    "confirmer", "suivant", "soumettre", "إرسال", "متابعة", "تأكيد", "التالي",
+                ),
+            ),
+            IntentRule(
+                SemanticIntent.NAVIGATE,
+                SemanticRisk.LOW,
+                listOf(
+                    "open", "view", "go to", "ouvrir", "accéder", "acceder", "consulter",
+                    "فتح", "عرض", "انتقل",
+                ),
+            ),
         )
 
+    private val normalizedIntentRules =
+        intentRules.map { rule ->
+            NormalizedIntentRule(
+                intent = rule.intent,
+                risk = rule.risk,
+                markers = rule.markers.map(::normalize),
+            )
+        }
+
     private val frenchMarkers =
-        setOf("supprimer", "effacer", "transférer", "transferer", "retirer", "retrait", "acheter", "achat", "payer", "paiement", "commander", "partager", "publier", "se connecter", "connexion", "vérifier", "verifier", "authentifier", "mot de passe", "code de vérification", "rechercher", "chercher", "recherche", "retour", "précédent", "precedent", "annuler", "fermer", "actualiser", "rafraîchir", "valider", "continuer", "confirmer", "suivant", "soumettre", "ouvrir", "accéder", "acceder", "consulter")
+        setOf(
+            "supprimer", "effacer", "transférer", "transferer", "retirer", "retrait",
+            "acheter", "achat", "payer", "paiement", "commander", "partager", "publier",
+            "se connecter", "connexion", "vérifier", "verifier", "authentifier",
+            "mot de passe", "code de vérification", "rechercher", "chercher", "recherche",
+            "retour", "précédent", "precedent", "annuler", "fermer", "actualiser",
+            "rafraîchir", "valider", "continuer", "confirmer", "suivant", "soumettre",
+            "ouvrir", "accéder", "acceder", "consulter",
+        ).mapTo(mutableSetOf(), ::normalize)
 
     fun interpret(element: InspectionElement): SemanticInterpretation {
         val normalizedText = normalize(element.text)
-        val normalizedType = element.type.lowercase(Locale.ROOT)
-        val role = classifyRole(normalizedType, element.clickable)
-        val matched =
-            intentRules
-                .flatMap { rule -> rule.markers.map { marker -> rule to normalize(marker) } }
-                .firstOrNull { (_, marker) -> containsPhrase(normalizedText, marker) }
-
-        val intent =
-            matched?.first?.intent ?: when {
-                normalizedText.isBlank() -> SemanticIntent.UNKNOWN
-                element.clickable || role == SemanticRole.BUTTON || role == SemanticRole.LINK ->
-                    SemanticIntent.UNKNOWN
-                else -> SemanticIntent.DISPLAY
-            }
-        val marker = matched?.second
-        val language = marker?.let(::detectLanguage) ?: detectLanguage(normalizedText)
+        val role = classifyRole(element.type.lowercase(Locale.ROOT), element.clickable)
+        val match = findIntentMatch(normalizedText)
+        val intent = resolveIntent(match, normalizedText, element, role)
         val contextText = normalize(element.sectionTitle + " " + element.sectionDescription)
-        val contextMatches =
-            intentRules
-                .flatMap { rule -> rule.markers.map { candidate -> rule to normalize(candidate) } }
-                .filter { (_, candidate) -> candidate.isNotBlank() && containsPhrase(contextText, candidate) }
-        val matchingContext = contextMatches.any { it.first.intent == intent }
-        val conflictingContext = contextMatches.any { it.first.intent != intent }
-        val evidence = buildList {
+        val context = analyzeContext(contextText, intent)
+        val language = match?.marker?.let(::detectLanguage) ?: detectLanguage(normalizedText)
+
+        return SemanticInterpretation(
+            role = role,
+            intent = intent,
+            risk = match?.risk ?: SemanticRisk.LOW,
+            confidence = calculateConfidence(match?.marker, role, element, context),
+            evidence = buildEvidence(match?.marker, role, element, context),
+            language = language,
+        )
+    }
+
+    private fun findIntentMatch(text: String): RuleMatch? {
+        for (rule in normalizedIntentRules) {
+            val marker = rule.markers.firstOrNull { containsPhrase(text, it) }
+            if (marker != null) {
+                return RuleMatch(rule.intent, rule.risk, marker)
+            }
+        }
+        return null
+    }
+
+    private fun resolveIntent(
+        match: RuleMatch?,
+        normalizedText: String,
+        element: InspectionElement,
+        role: SemanticRole,
+    ): SemanticIntent =
+        match?.intent ?: when {
+            normalizedText.isBlank() -> SemanticIntent.UNKNOWN
+            element.clickable || role == SemanticRole.BUTTON || role == SemanticRole.LINK ->
+                SemanticIntent.UNKNOWN
+            else -> SemanticIntent.DISPLAY
+        }
+
+    private fun analyzeContext(
+        contextText: String,
+        intent: SemanticIntent,
+    ): ContextEvidence {
+        var supportsIntent = false
+        var conflictsWithIntent = false
+        for (rule in normalizedIntentRules) {
+            val hasMarker = rule.markers.any { containsPhrase(contextText, it) }
+            if (hasMarker) {
+                if (rule.intent == intent) {
+                    supportsIntent = true
+                } else {
+                    conflictsWithIntent = true
+                }
+            }
+        }
+        return ContextEvidence(supportsIntent, conflictsWithIntent)
+    }
+
+    private fun buildEvidence(
+        marker: String?,
+        role: SemanticRole,
+        element: InspectionElement,
+        context: ContextEvidence,
+    ): String =
+        buildList {
             if (marker != null) add("مطابقة فعل ظاهر: $marker")
-            if (element.sectionTitle.isNotBlank()) add("عنوان القسم: ${element.sectionTitle}")
-            if (element.sectionDescription.isNotBlank()) add("وصف القسم: ${element.sectionDescription}")
-            if (matchingContext) add("السياق يؤيد تصنيف الفعل")
-            if (conflictingContext) add("تعارض بين الفعل والسياق")
+            if (element.sectionTitle.isNotBlank()) {
+                add("عنوان القسم: ${element.sectionTitle}")
+            }
+            if (element.sectionDescription.isNotBlank()) {
+                add("وصف القسم: ${element.sectionDescription}")
+            }
+            if (context.supportsIntent) add("السياق يؤيد تصنيف الفعل")
+            if (context.conflictsWithIntent) add("تعارض بين الفعل والسياق")
             if (role != SemanticRole.UNKNOWN) add("نوع العنصر: ${element.type}")
             if (element.clickable) add("Android يحدد العنصر قابلاً للنقر")
             if (marker == null) add("لا توجد مطابقة فعل معروفة؛ لم تُخترع وظيفة")
         }.joinToString("؛ ")
 
-        return SemanticInterpretation(
-            role = role,
-            intent = intent,
-            risk = matched?.first?.risk ?: SemanticRisk.LOW,
-            confidence = calculateConfidence(marker, role, element, matchingContext, conflictingContext),
-            evidence = evidence,
-            language = language,
-        )
-    }
-
     private fun calculateConfidence(
         marker: String?,
         role: SemanticRole,
         element: InspectionElement,
-        matchingContext: Boolean,
-        conflictingContext: Boolean,
+        context: ContextEvidence,
     ): Float {
         if (marker == null) {
-            val roleEvidence = if (role == SemanticRole.UNKNOWN) 0.08f else 0.16f
-            val textEvidence = if (element.text.isBlank()) 0.0f else 0.06f
-            return (roleEvidence + textEvidence).coerceIn(0.0f, 0.3f)
+            val roleEvidence =
+                if (role == SemanticRole.UNKNOWN) {
+                    UNKNOWN_ROLE_CONFIDENCE
+                } else {
+                    KNOWN_ROLE_CONFIDENCE
+                }
+            val textEvidence =
+                if (element.text.isBlank()) NON_EMPTY_TEXT_CONFIDENCE - NON_EMPTY_TEXT_CONFIDENCE
+                else NON_EMPTY_TEXT_CONFIDENCE
+            return (roleEvidence + textEvidence).coerceIn(0.0f, MAX_UNKNOWN_CONFIDENCE)
         }
-        val wordEvidence = marker.split(Regex("\\s+")).size.coerceAtMost(3) * 0.035f
+
+        val wordEvidence =
+            marker.split(whitespaceRegex).size.coerceAtMost(MAX_EVIDENCE_WORDS) *
+                WORD_CONFIDENCE_WEIGHT
         val roleEvidence =
             when (role) {
-                SemanticRole.BUTTON, SemanticRole.LINK -> 0.12f
-                SemanticRole.CHECKABLE, SemanticRole.INPUT -> 0.04f
-                SemanticRole.TEXT -> 0.07f
+                SemanticRole.BUTTON, SemanticRole.LINK -> BUTTON_ROLE_WEIGHT
+                SemanticRole.CHECKABLE, SemanticRole.INPUT -> INPUT_ROLE_WEIGHT
+                SemanticRole.TEXT -> TEXT_ROLE_WEIGHT
                 SemanticRole.UNKNOWN -> 0.0f
             }
-        val contextEvidence = if (matchingContext) 0.12f else 0.0f
-        val conflictPenalty = if (conflictingContext) 0.18f else 0.0f
-        val clickEvidence = if (element.clickable) 0.04f else 0.0f
-        return (0.58f + wordEvidence + roleEvidence + contextEvidence + clickEvidence - conflictPenalty)
-            .coerceIn(0.05f, 0.95f)
+        val contextEvidence =
+            if (context.supportsIntent) CONTEXT_CONFIDENCE_WEIGHT else 0.0f
+        val conflictPenalty =
+            if (context.conflictsWithIntent) CONFLICT_CONFIDENCE_PENALTY else 0.0f
+        val clickEvidence =
+            if (element.clickable) CLICK_CONFIDENCE_WEIGHT else 0.0f
+
+        return (
+            BASE_CONFIDENCE + wordEvidence + roleEvidence + contextEvidence +
+                clickEvidence - conflictPenalty
+        ).coerceIn(MIN_CONFIDENCE, MAX_CONFIDENCE)
     }
 
     private fun detectLanguage(value: String): SemanticLanguage {
         if (value.isBlank()) return SemanticLanguage.UNKNOWN
         val hasArabic = value.any { it in '\u0600'..'\u06FF' }
         val hasLatin = value.any { it in 'a'..'z' }
-        val hasFrench = frenchMarkers.any { containsPhrase(value, normalize(it)) }
+        val hasFrench = frenchMarkers.any { containsPhrase(value, it) }
         return when {
             hasArabic && hasLatin -> SemanticLanguage.MIXED
             hasArabic -> SemanticLanguage.ARABIC
@@ -170,24 +335,26 @@ object SemanticUnderstanding {
 
     private fun normalize(value: String): String =
         Normalizer.normalize(value.lowercase(Locale.ROOT), Normalizer.Form.NFD)
-            .replace(Regex("\\p{Mn}+"), "")
+            .replace(combiningMarksRegex, "")
             .replace('ـ', ' ')
-            .replace(Regex("[\\u064B-\\u065F\\u0670]"), "")
-            .replace(Regex("\\s+"), " ")
+            .replace(arabicDiacriticsRegex, "")
+            .replace(whitespaceRegex, " ")
             .trim()
 
     private fun containsPhrase(text: String, phrase: String): Boolean {
         if (text.isBlank() || phrase.isBlank()) return false
-        val pattern = Regex("(^|[^\\p{L}\\p{N}])" + Regex.escape(phrase) + "([^\\p{L}\\p{N}]|$)")
+        val pattern = Regex("""(^|[^\p{L}\p{N}])${Regex.escape(phrase)}([^\p{L}\p{N}]|$)""")
         return pattern.containsMatchIn(text)
     }
 
     private fun classifyRole(type: String, clickable: Boolean): SemanticRole =
         when {
             type.contains("edittext") || type.contains("textfield") -> SemanticRole.INPUT
-            type.contains("checkbox") || type.contains("switch") || type.contains("radiobutton") -> SemanticRole.CHECKABLE
+            type.contains("checkbox") || type.contains("switch") ||
+                type.contains("radiobutton") -> SemanticRole.CHECKABLE
             type.contains("button") -> SemanticRole.BUTTON
-            clickable && (type.contains("textview") || type.contains("link")) -> SemanticRole.LINK
+            clickable && (type.contains("textview") || type.contains("link")) ->
+                SemanticRole.LINK
             clickable -> SemanticRole.BUTTON
             type.contains("textview") || type.contains("text") -> SemanticRole.TEXT
             else -> SemanticRole.UNKNOWN
