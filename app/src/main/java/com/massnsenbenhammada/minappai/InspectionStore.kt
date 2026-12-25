@@ -29,6 +29,8 @@ class InspectionStore(
                                                 put("text", element.text)
                                                 put("type", element.type)
                                                 put("clickable", element.clickable)
+                                                put("sectionTitle", element.sectionTitle)
+                                                put("sectionDescription", element.sectionDescription)
                                             },
                                         )
                                     }
@@ -57,6 +59,8 @@ class InspectionStore(
                         text = text,
                         type = element.optString("type", "unknown"),
                         clickable = element.optBoolean("clickable", false),
+                        sectionTitle = element.optString("sectionTitle", ""),
+                        sectionDescription = element.optString("sectionDescription", ""),
                     )
                 }
             InspectionRecord(record.optLong("timestamp"), elements)

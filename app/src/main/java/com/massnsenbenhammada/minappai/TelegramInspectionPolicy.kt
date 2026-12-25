@@ -8,6 +8,7 @@ object TelegramInspectionPolicy {
     const val MAX_NODES = 120
     const val MAX_SEARCH_NODES = 300
     const val MAX_TEXT_LENGTH = 160
+    private const val MAX_CONTEXT_LENGTH = 240
 
     private val sensitiveMarkers =
         listOf(
@@ -58,7 +59,7 @@ object TelegramInspectionPolicy {
             if (webView != null) {
                 val result = mutableListOf<InspectionElement>()
                 val visited = intArrayOf(0)
-                collect(webView, 0, visited, result)
+                collect(webView, 0, visited, result, SemanticContext())
                 return result
             }
         }
@@ -95,6 +96,7 @@ object TelegramInspectionPolicy {
         depth: Int,
         visited: IntArray,
         result: MutableList<InspectionElement>,
+        context: SemanticContext,
     ) {
         if (depth > MAX_DEPTH || visited[0] >= MAX_NODES) return
         visited[0] += 1
@@ -117,17 +119,81 @@ object TelegramInspectionPolicy {
                     text = value.take(MAX_TEXT_LENGTH),
                     type = node.className.ifBlank { "unknown" },
                     clickable = node.clickable,
+                    sectionTitle = context.sectionTitle,
+                    sectionDescription = context.sectionDescription,
                 )
         }
 
+        val descendantContext =
+            if (value.isNotEmpty() && !node.clickable) {
+                context.withLabel(value)
+            } else {
+                context
+            }
+        val precedingLabels = mutableListOf<String>()
         for (child in node.children) {
             if (visited[0] >= MAX_NODES) break
-            collect(child, depth + 1, visited, result)
+            val childContext = contextForPrecedingLabels(descendantContext, precedingLabels)
+            collect(child, depth + 1, visited, result, childContext)
+            val childLabel = (child.text ?: child.contentDescription).orEmpty().trim()
+            if (
+                childLabel.isNotEmpty() &&
+                !child.clickable &&
+                !isSensitiveMetadata(
+                    child.editable,
+                    child.password,
+                    child.className,
+                    child.viewIdResourceName,
+                    child.text,
+                    child.contentDescription,
+                ) &&
+                !child.sensitive
+            ) {
+                precedingLabels += childLabel.take(MAX_CONTEXT_LENGTH)
+                while (precedingLabels.size > 2) precedingLabels.removeAt(0)
+            }
+        }
+    }
+
+    private fun contextForPrecedingLabels(
+        inherited: SemanticContext,
+        precedingLabels: List<String>,
+    ): SemanticContext {
+        if (precedingLabels.isEmpty()) return inherited
+        return if (inherited.sectionTitle.isBlank()) {
+            inherited.copy(
+                sectionTitle = precedingLabels.first(),
+                sectionDescription = precedingLabels.drop(1).joinToString(" ").take(MAX_CONTEXT_LENGTH),
+            )
+        } else {
+            inherited.copy(
+                sectionDescription =
+                    (listOf(inherited.sectionDescription) + precedingLabels)
+                        .filter(String::isNotBlank)
+                        .joinToString(" ")
+                        .take(MAX_CONTEXT_LENGTH),
+            )
         }
     }
 
     private fun containsSensitiveMarker(value: String): Boolean {
         val normalized = value.lowercase(Locale.ROOT)
         return sensitiveMarkers.any(normalized::contains)
+    }
+
+    private data class SemanticContext(
+        val sectionTitle: String = "",
+        val sectionDescription: String = "",
+    ) {
+        fun withLabel(label: String): SemanticContext =
+            if (sectionTitle.isBlank()) {
+                copy(sectionTitle = label.take(MAX_CONTEXT_LENGTH))
+            } else {
+                copy(
+                    sectionDescription =
+                        (listOf(sectionDescription, label).filter(String::isNotBlank).joinToString(" "))
+                            .take(MAX_CONTEXT_LENGTH),
+                )
+            }
     }
 }

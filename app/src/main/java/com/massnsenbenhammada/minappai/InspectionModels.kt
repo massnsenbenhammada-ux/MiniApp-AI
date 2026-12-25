@@ -16,6 +16,8 @@ data class InspectionElement(
     val text: String,
     val type: String,
     val clickable: Boolean,
+    val sectionTitle: String = "",
+    val sectionDescription: String = "",
 )
 
 data class InspectionRecord(

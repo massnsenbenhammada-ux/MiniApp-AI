@@ -97,6 +97,30 @@ class TelegramInspectionPolicyTest {
     }
 
     @Test
+    fun associatesButtonWithPrecedingSectionTitleAndDescription() {
+        val section =
+            node(
+                "android.widget.FrameLayout",
+                children =
+                    listOf(
+                        node("android.widget.TextView", "Tâches vidéo"),
+                        node("android.widget.TextView", "Regardez des vidéos, likez et abonnez-vous sur YouTube"),
+                        node("android.widget.Button", "OUVRIR", clickable = true),
+                    ),
+            )
+
+        val result =
+            TelegramInspectionPolicy.extract(
+                TelegramInspectionPolicy.TELEGRAM_PACKAGE,
+                webView(children = listOf(section)),
+            )
+
+        val button = result?.first { it.text == "OUVRIR" }
+        assertEquals("Tâches vidéo", button?.sectionTitle)
+        assertEquals("Regardez des vidéos, likez et abonnez-vous sur YouTube", button?.sectionDescription)
+    }
+
+    @Test
     fun returnsEmptyListForAnEmptyWebView() {
         assertEquals(
             emptyList<InspectionElement>(),
