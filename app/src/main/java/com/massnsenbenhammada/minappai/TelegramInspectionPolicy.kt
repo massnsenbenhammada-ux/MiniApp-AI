@@ -137,7 +137,8 @@ object TelegramInspectionPolicy {
     }
 
     private fun visibleValue(node: AccessibilityNodeSnapshot): String {
-        return (node.text ?: node.contentDescription).orEmpty().trim()
+        val value = node.text ?: node.contentDescription
+        return value.orEmpty().trim()
     }
 
     private fun contextForPrecedingLabels(
