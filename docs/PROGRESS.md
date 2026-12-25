@@ -137,3 +137,15 @@ The user can configure multiple primary apps and their order. The agent processe
 - **Very complex tasks:** nested Mini App workflows and child-task orchestration, after the simple task engine is stable and tested.
 
 The current Phase 2 status and its existing acceptance evidence are unchanged by this product-scope decision. No future phase is started or marked complete by this documentation update.
+
+
+## 2026-12-25 — ODRCA-Plus: split semantic classifier after LargeClass failure
+
+- **Observe:** PR #5 head `95d86a157b8f3943ecb903bcd2a115778bc08a9c` failed in run #51821056878. The required preflight log identifies `SemanticUnderstanding.kt:66:8 Class SemanticUnderstanding is too large [LargeClass]`. All downstream jobs were skipped; they are not passes. The preflight formatter-diff check itself completed successfully.
+- **Correlate:** the single 715-line object combined curated intent vocabulary, clickable-only destination policy, language markers, normalization, language detection, role classification, intent resolution, context analysis, evidence generation, and confidence scoring. These responsibilities are independently testable and do not belong in one class.
+- **Diagnose:** the root cause is excessive responsibility and class size in `SemanticUnderstanding`, not a Detekt configuration issue. No suppression, exclusion, or threshold change is justified.
+- **Predictive risk:** extraction can accidentally change rule ordering, normalized phrase boundaries, risk labels, language fallback, context scoring, or the independent Android clickability signal. Mitigation: preserve rule order and formulas; keep the lexical vocabulary separate from language vocabulary; retain the existing end-to-end tests; add explicit counterexamples for non-clickable reward intent and the distinct purchase meaning of `COMMANDER`. No dependency, manifest, persistence, privacy, or execution behavior is changed.
+- **Repair:** extracted `SemanticModels`, `SemanticLexicon`, `LanguageLexicon`, `SemanticTextNormalizer`, `LanguageDetector`, `IntentClassifier`, and `ContextAnalyzer`. `SemanticUnderstanding` is now a small composition facade. Added regression tests proving that semantic intent does not imply clickability and that `COMMANDER` remains PURCHASE rather than CLAIM_REWARD.
+- **Regression prevention:** all prior observed French/Arabic/English tests remain in `SemanticUnderstandingTest`; the new counterexamples protect the two most important semantic boundaries. No task execution or UI interaction was introduced.
+- **Confirm:** pending. Latest code head at this record is `03402f2a37e25126874c02029852001c8cb6b506`; a complete ODRCA-Plus preflight and all eight downstream CI jobs must pass on the exact final head. The prior run #51821056878 is a failure on the pre-refactor SHA and cannot validate this repair. No corrected APK/device validation is requested until a successful current build exists.
+- **Record:** PR #5 remains open and unmerged. `main` remains `7584f3c78fa997bf4fe5a3629936e4aa56f93110`. PR #6 is documentation-only and remains open as Draft; its last observed run #51821122684 passed on its own head, not on PR #5.
