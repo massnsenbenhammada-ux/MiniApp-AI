@@ -46,14 +46,17 @@ class InspectionStoreTest {
                 InspectionStore.PREFERENCES_NAME,
                 android.content.Context.MODE_PRIVATE,
             )
-        preferences.edit()
+        preferences
+            .edit()
             .putString(
                 "history",
                 """[{"timestamp":1,"elements":[{"text":"Old","type":"TextView","clickable":false}]}]""",
-            ).commit()
+            )
+            .commit()
 
         val legacy =
-            store.load()
+            store
+                .load()
                 .single()
                 .elements
                 .single()
@@ -73,7 +76,8 @@ class InspectionStoreTest {
         )
 
         val saved =
-            store.load()
+            store
+                .load()
                 .last()
                 .elements
                 .single()
