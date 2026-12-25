@@ -414,6 +414,21 @@ class SemanticUnderstandingTest {
     }
 
     @Test
+    fun doesNotTreatStaticWinterEventStatusAsAnActivationAction() {
+        val result =
+            SemanticUnderstanding.interpret(
+                InspectionElement(
+                    "Active ÉVÉNEMENT D'HIVER Collectez des flocons",
+                    "android.widget.TextView",
+                    false,
+                ),
+            )
+
+        assertEquals(SemanticIntent.DISPLAY, result.intent)
+        assertEquals(SemanticRole.TEXT, result.role)
+    }
+
+    @Test
     fun recognizesFrenchStarDrawAndPromoDestinationsOnlyWhenClickable() {
         val labels =
             listOf(
