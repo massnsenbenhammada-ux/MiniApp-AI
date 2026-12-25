@@ -99,7 +99,7 @@ Tasks:
 - [ ] Validate the corrected interpretation on a physical Android device using non-sensitive Arabic, French, and English labels; record false positives and unknowns. Three live Mini App scans have been reviewed, but the corrected APK has not yet been re-tested.
 - [ ] Verify French reward-claim/exchange vocabulary and clickable-only destination labels on the corrected build (PR #5).
 - [ ] Verify evidence/language display and the approximate-score notice in the scrollable local history.
-- [ ] Pass all 8 CI jobs on the exact final PR #5 head; the latest corrective run is pending. Earlier runs do not substitute for final-head verification.
+- [x] Pass all 8 downstream CI jobs plus the required ODRCA-Plus preflight on exact final PR #5 head `b326f58e6e949cba97b9a2441c82ceaf807e28de` (run #51796163904; all jobs PASS). This verifies CI only; corrected APK device validation and explicit merge approval remain pending.
 - [x] Pass all 8 CI jobs on PR #3 head `b22b4135ba18199154224660396e7025b5dc4435` (run #51753395473, 8/8 PASS); this verifies the original Phase 2 increment only, not the corrective PR #5 changes.
 
 ## Approved product direction — future task automation (2026-12-25)
