@@ -252,6 +252,12 @@ internal object SemanticLexicon {
                 markers = rule.markers.map(SemanticTextNormalizer::normalize),
             )
         }
+    internal val statusPrefixedDestinationMarkers =
+        setOf(
+            "evenement d hiver",
+            "winter event",
+        ).mapTo(mutableSetOf(), SemanticTextNormalizer::normalize)
+
     internal val clickableDestinationMarkers =
         setOf(
             "shop",
