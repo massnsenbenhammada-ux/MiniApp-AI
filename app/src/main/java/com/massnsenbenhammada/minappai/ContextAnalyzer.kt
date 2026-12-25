@@ -17,6 +17,7 @@ internal object ContextAnalyzer {
     private const val BASE_CONFIDENCE = 0.58f
     private const val MIN_CONFIDENCE = 0.05f
     private const val MAX_CONFIDENCE = 0.95f
+    private val whitespaceRegex = Regex("""\\s+""")
 
     fun analyzeContext(
         contextText: String,
