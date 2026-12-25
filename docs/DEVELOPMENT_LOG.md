@@ -34,3 +34,13 @@
 - Artifact: debug APK artifact `miniapp-ai-debug-apk`, artifact ID `17836480707`, SHA-256 `dbc4926e0b96e825ff0d9116114b31a9a4ca059035db176e3279f5b2566121c8`, expires 2027-01-08. Available from [workflow run #51753395473](https://github.com/massnsenbenhammada-ux/MiniApp-AI/actions/runs/51753395473).
 - Remaining validation: install and test the APK on a physical device using synthetic/non-sensitive Arabic and English labels; record false positives/unknown classifications. This was not performed in this session.
 - Scope guard: Phase 2 remains observational and read-only. No clicks, gestures, typing, or external data transmission were added. PR #3 is open and unmerged. Do not merge without explicit user approval; do not start Phase 3.
+
+
+## 2026-12-25 — ODRCA-Plus preflight: ktlint/Detekt formatting conflict
+- Observe: CI run #89 on head `86d31dff76dfef1884db3d0fe50a5855aa914d70` stopped in the mandatory preflight before the eight downstream jobs. The formatter diff identified only `TelegramInspectionPolicy.kt` / `visibleValue()`.
+- Correlate: the earlier block-body form failed ktlint with `standard:function-signature` (run #88, job `160050786858`); the formatter's one-line expression form was 127 characters and failed Detekt `MaxLineLength` (run #86, job `160049418552`). This is a reproducible style-rule interaction, not an SDK or Gradle setup failure.
+- Diagnose: ktlint preferred collapsing the single-return block into an expression line, while Detekt rejected that long line. The preflight correctly detected the formatter changing tracked source and prevented downstream checks from running.
+- Predictive risk: changing only the private helper's local structure preserves its return value and call sites. No public API, persistence, privacy boundary, dependencies, or read-only behavior is changed. The formatter and both static analyzers must agree before downstream CI is allowed to proceed.
+- Repair: commit `f845ce9b06745cfb3f185bc17719bf4c31c5a8f6` introduces a local value assignment plus return, retaining a block with multiple statements so ktlint does not collapse it into the overlong expression form. No rule was disabled or threshold weakened.
+- Confirm: pending full ODRCA-Plus preflight and all eight downstream CI jobs on the final documentation-updated SHA. Do not count skipped jobs as passes. No merge or change to `main` is authorized.
+- Prevention: for this helper, retain the multi-statement block shape unless a future refactor demonstrates that formatter output, ktlint, and Detekt all agree. Keep the formatter-diff gate and combined static-analysis preflight in place.
