@@ -224,6 +224,7 @@ class SemanticUnderstandingTest {
             assertEquals(label, SemanticIntent.NAVIGATE, clickable.intent)
             assertEquals(label, SemanticIntent.DISPLAY, staticText.intent)
             assertEquals(SemanticRole.TEXT, staticText.role)
+            assertTrue(staticText.evidence.contains("لا يحدد العنصر قابلاً للنقر"))
         }
     }
 
