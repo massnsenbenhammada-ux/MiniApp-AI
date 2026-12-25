@@ -3,6 +3,7 @@ package com.massnsenbenhammada.minappai
 import android.view.ViewGroup
 import android.view.WindowInsetsController
 import android.widget.LinearLayout
+import android.widget.ScrollView
 import android.widget.TextView
 import com.massnsenbenhammada.minappai.core.FoundationStatus
 import org.junit.Assert.assertEquals
@@ -33,6 +34,9 @@ class MainActivityLaunchTest {
             val status = layout.getChildAt(0) as TextView
             assertEquals(FoundationStatus.MESSAGE, status.text.toString())
             assertEquals("foundation-status", status.tag)
+            val historyScrollView = layout.getChildAt(4) as ScrollView
+            assertEquals(1, historyScrollView.childCount)
+            assertTrue(historyScrollView.isFillViewport)
 
             val appearance = activity.window.insetsController?.systemBarsAppearance ?: 0
             assertTrue(appearance.and(WindowInsetsController.APPEARANCE_LIGHT_STATUS_BARS) != 0)
