@@ -60,7 +60,25 @@ data class SemanticInterpretation(
     val language: SemanticLanguage,
 )
 
-internal data class IntentRule(val intent: SemanticIntent, val risk: SemanticRisk, val markers: List<String>)
-internal data class NormalizedIntentRule(val intent: SemanticIntent, val risk: SemanticRisk, val markers: List<String>)
-internal data class RuleMatch(val intent: SemanticIntent, val risk: SemanticRisk, val marker: String)
-internal data class ContextEvidence(val supportsIntent: Boolean, val conflictsWithIntent: Boolean)
+internal data class IntentRule(
+    val intent: SemanticIntent,
+    val risk: SemanticRisk,
+    val markers: List<String>,
+)
+
+internal data class NormalizedIntentRule(
+    val intent: SemanticIntent,
+    val risk: SemanticRisk,
+    val markers: List<String>,
+)
+
+internal data class RuleMatch(
+    val intent: SemanticIntent,
+    val risk: SemanticRisk,
+    val marker: String,
+)
+
+internal data class ContextEvidence(
+    val supportsIntent: Boolean,
+    val conflictsWithIntent: Boolean,
+)
