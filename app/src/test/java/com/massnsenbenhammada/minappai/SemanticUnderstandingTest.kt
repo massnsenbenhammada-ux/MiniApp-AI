@@ -108,13 +108,14 @@ class SemanticUnderstandingTest {
                     "OUVRIR",
                     "android.widget.Button",
                     true,
-                    sectionTitle = "Tâches vidéo",
-                    sectionDescription = "Regardez des vidéos",
+                    sectionTitle = "Accéder aux tâches vidéo",
+                    sectionDescription = "Consulter les vidéos disponibles",
                 ),
             )
 
         assertTrue(contextual.confidence > isolated.confidence)
         assertTrue(contextual.evidence.contains("عنوان القسم"))
+        assertTrue(contextual.evidence.contains("السياق يؤيد تصنيف الفعل"))
         assertEquals(SemanticLanguage.FRENCH, contextual.language)
     }
 
