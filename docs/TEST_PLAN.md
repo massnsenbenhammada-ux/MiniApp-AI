@@ -10,6 +10,10 @@
 - Handle empty trees and missing text.
 - Verify local history persistence, 20-record bound, status, and clear-history behavior.
 - Verify MainActivity launches and exposes only the permission/settings/clear-history controls.
+- Verify MainActivity launches, preserves its LinearLayout root and required controls, and presents the inspection history in a scrollable region.
+- Verify semantic roles/intents/risk for Arabic, French, and English labels, including Récupérer/Récupérez (CLAIM_REWARD), Échanger (EXCHANGE + review-required), and shop/tasks/menu/reward-card/referral labels (NAVIGATE only when clickable).
+- Verify non-clickable headings remain DISPLAY, non-clickable Go Back remains TEXT rather than being promoted to BUTTON, and evidence states whether Android marks an element clickable.
+- Verify the history displays language and human-readable evidence, and labels confidence as an approximate heuristic rather than a statistical probability.
 - Verify notification/service integration by code review and Android Lint; Robolectric cannot reproduce the system notification shade or real Telegram accessibility tree.
 
 ## Manual device validation required
@@ -25,8 +29,16 @@ On Infinix HOT 60i / Android 15 with the official Telegram app:
 
 Do not claim real-device Telegram compatibility until these steps have been completed by the user.
 
+### Phase 2 semantic validation on device
+- Install the APK from the latest successful PR #5 CI run.
+- Scan non-sensitive Mini Apps containing Arabic, French, and English controls.
+- Compare each visible control with the recorded role, intent, risk, language, approximate score, and evidence.
+- Include explicit action labels (Récupérer, Échanger, Go Back), clickable destination labels (shop, Tasks, Menu), and static headings (Shop, Tasks, Birds, Eggs, Warehouse).
+- Record false positives, false negatives, and unknowns. Do not press controls during this read-only validation.
+- Do not treat an unknown/static heading as an actionable target. Confirm that exchange remains review-required.
+
 ## Explicitly out of scope
-OCR, screenshot capture, clicking, gestures, text input, Telegram bot launch, automatic background scans, other app packages, UI redesign, wallet/payment/ad/CAPTCHA handling.
+OCR, screenshot capture, clicking, gestures, text input, Telegram bot launch, automatic background scans, other app packages, broader UI redesign, wallet/payment/ad/CAPTCHA handling.
 
 ## CI
 Every PR must run Build APK, ktlint, detekt, Android Lint, unit tests, Kover, Semgrep Community Edition, and secret scanning. Report any unavailable local checks; CI evidence must match the exact final PR head.
