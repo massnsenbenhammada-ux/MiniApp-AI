@@ -176,11 +176,11 @@ class SemanticUnderstandingTest {
     fun recognizesFrenchRewardClaimsAndMarksExchangeForReview() {
         val claim =
             SemanticUnderstanding.interpret(
-                InspectionElement("Récupérer", "android.widget.Button", true),
+                InspectionElement("Récupérez", "android.widget.Button", true),
             )
         val exchange =
             SemanticUnderstanding.interpret(
-                InspectionElement("Échanger", "android.widget.Button", true),
+                InspectionElement("Échangez", "android.widget.Button", true),
             )
 
         assertEquals(SemanticIntent.CLAIM_REWARD, claim.intent)
