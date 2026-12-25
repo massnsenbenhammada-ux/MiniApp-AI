@@ -251,7 +251,6 @@ class SemanticUnderstandingTest {
         assertEquals(SemanticLanguage.ARABIC, result.language)
     }
 
-
     @Test
     fun classifiesDailyBonusAndSeasonPassCardsAsNavigationWhenClickable() {
         val labels = listOf("Bonus quotidien", "Pass saisonnier", "Daily reward", "Tâches vidéo")
@@ -263,6 +262,9 @@ class SemanticUnderstandingTest {
                 )
 
             assertEquals(label, SemanticIntent.NAVIGATE, result.intent)
+            if (label != "Daily reward") {
+                assertEquals(label, SemanticLanguage.FRENCH, result.language)
+            }
         }
     }
 
@@ -275,5 +277,6 @@ class SemanticUnderstandingTest {
 
         assertEquals(SemanticIntent.EXCHANGE, result.intent)
         assertEquals(SemanticRisk.REVIEW_REQUIRED, result.risk)
+        assertEquals(SemanticLanguage.FRENCH, result.language)
     }
 }
