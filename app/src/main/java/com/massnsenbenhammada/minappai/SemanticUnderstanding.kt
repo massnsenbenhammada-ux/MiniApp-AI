@@ -492,10 +492,30 @@ object SemanticUnderstanding {
 
     private val englishMarkers =
         setOf(
-            "the", "and", "you", "your", "click", "watch", "today",
-            "earn", "gold", "tasks", "invite", "friends", "daily",
-            "reward", "claim", "open", "view", "ads", "advertisement",
-            "complete", "get", "settings", "profile", "available",
+            "the",
+            "and",
+            "you",
+            "your",
+            "click",
+            "watch",
+            "today",
+            "earn",
+            "gold",
+            "tasks",
+            "invite",
+            "friends",
+            "daily",
+            "reward",
+            "claim",
+            "open",
+            "view",
+            "ads",
+            "advertisement",
+            "complete",
+            "get",
+            "settings",
+            "profile",
+            "available",
         ).mapTo(mutableSetOf(), ::normalize)
 
     fun interpret(element: InspectionElement): SemanticInterpretation {
