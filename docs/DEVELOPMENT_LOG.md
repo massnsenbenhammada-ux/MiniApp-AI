@@ -108,3 +108,11 @@
 - **Repair:** added the status-prefixed destination markers to `SemanticLexicon`; the classifier resolves this narrow composite card before ordinary verb matching. Replaced the incorrect regression expectation with NAVIGATE and added counterexamples for standalone Active and a non-clickable winter-event card.
 - **Regression prevention:** tests now protect all three cases: clickable composite card → NAVIGATE; standalone clickable Active → ACTIVATE; static composite card → DISPLAY. Existing French claim, exchange, purchase, and clickability tests remain unchanged.
 - **Confirm:** code and test changes are committed to PR #5 branch. CI has not yet reported a run for the latest head; commit workflow lookup and combined status returned no checks. A retry of the previous run also produced failed job records without retrievable logs/steps, so those failures cannot be diagnosed as source failures. Final-head CI and full diff review remain mandatory before acceptance. No merge is authorized.
+
+
+## 2026-12-25 — ODRCA-Plus: final-head CI gate result for winter-event correction
+
+- **Observe:** Android CI run #51858101699 was created for PR #5 head `3737f41783ad22119afbf24e10024c6499be7a56`. The required ODRCA-Plus preflight failed; all eight downstream jobs were skipped.
+- **Evidence limitation:** GitHub's job response returned `steps: null` and `logs_url: null`; fetching the log returned a BlobNotFound 404 and no job-step summaries. Therefore the exact failing preflight command/output is unavailable through the current GitHub connection.
+- **Diagnose:** root cause is not yet established. Do not infer a formatting, Detekt, compiler, or source defect from the failed gate alone.
+- **Confirm:** this SHA is not accepted. Do not merge PR #5, do not start a new phase, and do not request device validation. Obtain the exact preflight error output before the next repair. Re-run all required checks on the eventual final PR head.
