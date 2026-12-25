@@ -12,8 +12,46 @@ permissions:
   pull-requests: read
 
 jobs:
+  preflight:
+    name: ODRCA-Plus preflight (required gate)
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: Check out source
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.2.2
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@cf277c60eb25467037889841efdb72551f06f6c3 # v4.7.1
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@be39fa834029ff78f1a44aa3bb0819b8fc2bd8fd # v4.0.4
+
+      - name: Install Android 15 SDK
+        run: sdkmanager "platforms;android-35" "build-tools;35.0.0"
+
+      - name: Verify formatting is already clean
+        run: |
+          ./gradlew --no-daemon :app:ktlintFormat
+          if ! git diff --quiet -- app/src; then
+            echo "::error::ODRCA-Plus preflight found source files that ktlintFormat would modify. Apply formatting and commit it before proceeding."
+            git --no-pager diff -- app/src
+            exit 1
+          fi
+
+      - name: Verify ktlint, detekt, Android Lint, and Kotlin compilation together
+        run: |
+          ./gradlew --no-daemon \
+            :app:ktlintCheck \
+            :app:detekt \
+            :app:lintDebug \
+            :app:compileDebugKotlin
+
   build:
     name: Build APK
+    needs: preflight
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
@@ -48,6 +86,7 @@ jobs:
 
   ktlint:
     name: ktlint
+    needs: preflight
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
@@ -73,6 +112,7 @@ jobs:
 
   detekt:
     name: detekt
+    needs: preflight
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
@@ -89,6 +129,7 @@ jobs:
 
   android-lint:
     name: Android Lint
+    needs: preflight
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
@@ -105,6 +146,7 @@ jobs:
 
   unit-tests:
     name: Unit tests
+    needs: preflight
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
@@ -121,6 +163,7 @@ jobs:
 
   kover:
     name: Kover coverage verification
+    needs: preflight
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
@@ -137,6 +180,7 @@ jobs:
 
   semgrep:
     name: Semgrep Community Edition
+    needs: preflight
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
@@ -152,6 +196,7 @@ jobs:
 
   secret-scan:
     name: Secret scanning
+    needs: preflight
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:

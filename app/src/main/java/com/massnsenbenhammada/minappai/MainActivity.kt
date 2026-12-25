@@ -124,7 +124,11 @@ class MainActivity : Activity() {
                     val timestamp = DateFormat.getDateTimeInstance().format(Date(record.timestamp))
                     val elements =
                         record.elements.take(HISTORY_ELEMENTS_TO_SHOW).joinToString("\n") { element ->
-                            element.type + " | قابل للنقر: " + element.clickable + " | " + element.text
+                            val meaning = SemanticUnderstanding.interpret(element)
+                            meaning.role.label +
+                                " | " + meaning.intent.label +
+                                " | " + meaning.risk.label +
+                                " | الثقة: " + (meaning.confidence * 100).toInt() + "% | " + element.text
                         }
                     timestamp + "\n" + if (elements.isBlank()) "لم يُستخرج نص ظاهر." else elements
                 }

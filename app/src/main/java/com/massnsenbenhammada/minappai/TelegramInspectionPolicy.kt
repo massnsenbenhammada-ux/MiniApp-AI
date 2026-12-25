@@ -8,31 +8,7 @@ object TelegramInspectionPolicy {
     const val MAX_NODES = 120
     const val MAX_SEARCH_NODES = 300
     const val MAX_TEXT_LENGTH = 160
-
-    private val sensitiveMarkers =
-        listOf(
-            "password",
-            "passcode",
-            "one-time code",
-            "verification code",
-            "otp",
-            "secret",
-            "token",
-            "private key",
-            "seed phrase",
-            "recovery phrase",
-            "cvv",
-            "card number",
-            "wallet",
-            "كلمة المرور",
-            "كلمه المرور",
-            "رمز التحقق",
-            "رمز التأكيد",
-            "الرقم السري",
-            "المحفظة",
-            "مفتاح خاص",
-            "عبارة الاسترداد",
-        )
+    private const val MAX_CONTEXT_LENGTH = 240
 
     fun isSensitiveMetadata(
         editable: Boolean,
@@ -41,13 +17,15 @@ object TelegramInspectionPolicy {
         viewIdResourceName: String?,
         text: String?,
         contentDescription: String?,
-    ): Boolean {
-        if (editable || password || className.contains("edittext", ignoreCase = true)) {
-            return true
-        }
-        return listOfNotNull(viewIdResourceName, text, contentDescription)
-            .any(::containsSensitiveMarker)
-    }
+    ): Boolean =
+        InspectionSensitivity.isSensitiveMetadata(
+            editable,
+            password,
+            className,
+            viewIdResourceName,
+            text,
+            contentDescription,
+        )
 
     fun extract(
         packageName: String?,
@@ -58,7 +36,7 @@ object TelegramInspectionPolicy {
             if (webView != null) {
                 val result = mutableListOf<InspectionElement>()
                 val visited = intArrayOf(0)
-                collect(webView, 0, visited, result)
+                collect(webView, 0, visited, result, SemanticContext())
                 return result
             }
         }
@@ -95,11 +73,140 @@ object TelegramInspectionPolicy {
         depth: Int,
         visited: IntArray,
         result: MutableList<InspectionElement>,
+        context: SemanticContext,
     ) {
         if (depth > MAX_DEPTH || visited[0] >= MAX_NODES) return
         visited[0] += 1
+        if (InspectionSensitivity.isSensitiveNode(node)) return
 
-        val sensitive =
+        appendVisibleElement(node, context, result)
+        val descendantContext = contextForNode(node, context)
+        collectChildren(node.children, depth, visited, result, descendantContext)
+    }
+
+    private fun appendVisibleElement(
+        node: AccessibilityNodeSnapshot,
+        context: SemanticContext,
+        result: MutableList<InspectionElement>,
+    ) {
+        val value = visibleValue(node)
+        if (value.isNotEmpty()) {
+            result +=
+                InspectionElement(
+                    text = value.take(MAX_TEXT_LENGTH),
+                    type = node.className.ifBlank { "unknown" },
+                    clickable = node.clickable,
+                    sectionTitle = context.sectionTitle,
+                    sectionDescription = context.sectionDescription,
+                )
+        }
+    }
+
+    private fun contextForNode(
+        node: AccessibilityNodeSnapshot,
+        inherited: SemanticContext,
+    ): SemanticContext {
+        val value = visibleValue(node)
+        return if (value.isNotEmpty() && !node.clickable) {
+            inherited.withLabel(value)
+        } else {
+            inherited
+        }
+    }
+
+    private fun collectChildren(
+        children: List<AccessibilityNodeSnapshot>,
+        depth: Int,
+        visited: IntArray,
+        result: MutableList<InspectionElement>,
+        descendantContext: SemanticContext,
+    ) {
+        val precedingLabels = mutableListOf<String>()
+        for (child in children) {
+            if (visited[0] >= MAX_NODES) break
+            val childContext = contextForPrecedingLabels(descendantContext, precedingLabels)
+            collect(child, depth + 1, visited, result, childContext)
+            if (!child.clickable && !InspectionSensitivity.isSensitiveNode(child)) {
+                val childLabel = visibleValue(child)
+                if (childLabel.isNotEmpty()) {
+                    precedingLabels += childLabel.take(MAX_CONTEXT_LENGTH)
+                    while (precedingLabels.size > 2) precedingLabels.removeAt(0)
+                }
+            }
+        }
+    }
+
+    private fun visibleValue(node: AccessibilityNodeSnapshot): String {
+        val value = node.text ?: node.contentDescription
+        return value.orEmpty().trim()
+    }
+
+    private fun contextForPrecedingLabels(
+        inherited: SemanticContext,
+        precedingLabels: List<String>,
+    ): SemanticContext {
+        if (precedingLabels.isEmpty()) return inherited
+        return if (inherited.sectionTitle.isBlank()) {
+            inherited.copy(
+                sectionTitle = precedingLabels.first(),
+                sectionDescription = precedingLabels.drop(1).joinToString(" ").take(MAX_CONTEXT_LENGTH),
+            )
+        } else {
+            inherited.copy(
+                sectionDescription =
+                    (listOf(inherited.sectionDescription) + precedingLabels)
+                        .filter(String::isNotBlank)
+                        .joinToString(" ")
+                        .take(MAX_CONTEXT_LENGTH),
+            )
+        }
+    }
+
+    private data class SemanticContext(
+        val sectionTitle: String = "",
+        val sectionDescription: String = "",
+    ) {
+        fun withLabel(label: String): SemanticContext =
+            if (sectionTitle.isBlank()) {
+                copy(sectionTitle = label.take(MAX_CONTEXT_LENGTH))
+            } else {
+                copy(
+                    sectionDescription =
+                        (listOf(sectionDescription, label).filter(String::isNotBlank).joinToString(" "))
+                            .take(MAX_CONTEXT_LENGTH),
+                )
+            }
+    }
+}
+
+private object InspectionSensitivity {
+    private val sensitiveMarkers =
+        listOf(
+            "password",
+            "passcode",
+            "one-time code",
+            "verification code",
+            "otp",
+            "secret",
+            "token",
+            "private key",
+            "seed phrase",
+            "recovery phrase",
+            "cvv",
+            "card number",
+            "wallet",
+            "كلمة المرور",
+            "كلمه المرور",
+            "رمز التحقق",
+            "رمز التأكيد",
+            "الرقم السري",
+            "المحفظة",
+            "مفتاح خاص",
+            "عبارة الاسترداد",
+        )
+
+    fun isSensitiveNode(node: AccessibilityNodeSnapshot): Boolean =
+        node.sensitive ||
             isSensitiveMetadata(
                 node.editable,
                 node.password,
@@ -108,22 +215,20 @@ object TelegramInspectionPolicy {
                 node.text,
                 node.contentDescription,
             )
-        if (sensitive || node.sensitive) return
 
-        val value = (node.text ?: node.contentDescription).orEmpty().trim()
-        if (value.isNotEmpty()) {
-            result +=
-                InspectionElement(
-                    text = value.take(MAX_TEXT_LENGTH),
-                    type = node.className.ifBlank { "unknown" },
-                    clickable = node.clickable,
-                )
+    fun isSensitiveMetadata(
+        editable: Boolean,
+        password: Boolean,
+        className: String,
+        viewIdResourceName: String?,
+        text: String?,
+        contentDescription: String?,
+    ): Boolean {
+        if (editable || password || className.contains("edittext", ignoreCase = true)) {
+            return true
         }
-
-        for (child in node.children) {
-            if (visited[0] >= MAX_NODES) break
-            collect(child, depth + 1, visited, result)
-        }
+        return listOfNotNull(viewIdResourceName, text, contentDescription)
+            .any(::containsSensitiveMarker)
     }
 
     private fun containsSensitiveMarker(value: String): Boolean {

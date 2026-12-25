@@ -1,0 +1,174 @@
+package com.massnsenbenhammada.minappai
+
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
+import org.junit.Test
+
+class SemanticUnderstandingTest {
+    @Test
+    fun classifiesArabicClickableButtonAndPurchaseIntentAsSensitive() {
+        val result =
+            SemanticUnderstanding.interpret(
+                InspectionElement("شراء الآن", "android.widget.Button", true),
+            )
+
+        assertEquals(SemanticRole.BUTTON, result.role)
+        assertEquals(SemanticIntent.PURCHASE, result.intent)
+        assertEquals(SemanticRisk.REVIEW_REQUIRED, result.risk)
+        assertTrue(result.confidence in 0.0f..1.0f)
+        assertTrue(result.evidence.contains("شراء"))
+    }
+
+    @Test
+    fun classifiesEnglishTextLinkAndNavigationIntent() {
+        val result =
+            SemanticUnderstanding.interpret(
+                InspectionElement("Open profile", "android.widget.TextView", true),
+            )
+
+        assertEquals(SemanticRole.LINK, result.role)
+        assertEquals(SemanticIntent.NAVIGATE, result.intent)
+        assertEquals(SemanticRisk.LOW, result.risk)
+    }
+
+    @Test
+    fun identifiesTransferAndDeletionAsActionsRequiringApproval() {
+        val transfer =
+            SemanticUnderstanding.interpret(
+                InspectionElement("سحب الرصيد", "android.widget.Button", true),
+            )
+        val deletion =
+            SemanticUnderstanding.interpret(
+                InspectionElement("Delete account", "android.widget.Button", true),
+            )
+
+        assertEquals(SemanticIntent.TRANSFER, transfer.intent)
+        assertEquals(SemanticRisk.REVIEW_REQUIRED, transfer.risk)
+        assertEquals(SemanticIntent.DELETE, deletion.intent)
+        assertEquals(SemanticRisk.REVIEW_REQUIRED, deletion.risk)
+    }
+
+    @Test
+    fun doesNotInventAnIntentWhenLabelHasNoKnownAction() {
+        val result =
+            SemanticUnderstanding.interpret(
+                InspectionElement("Available balance", "android.widget.TextView", false),
+            )
+
+        assertEquals(SemanticRole.TEXT, result.role)
+        assertEquals(SemanticIntent.DISPLAY, result.intent)
+        assertEquals(SemanticRisk.LOW, result.risk)
+        assertTrue(result.confidence < 0.6f)
+    }
+
+    @Test
+    fun classifiesFrenchMiniAppActions() {
+        val cases =
+            listOf(
+                "OUVRIR" to SemanticIntent.NAVIGATE,
+                "ACHETER" to SemanticIntent.PURCHASE,
+                "RETIRER" to SemanticIntent.TRANSFER,
+                "VALIDER" to SemanticIntent.SUBMIT,
+                "ANNULER" to SemanticIntent.CANCEL,
+                "CONTINUER" to SemanticIntent.SUBMIT,
+            )
+
+        cases.forEach { (label, expectedIntent) ->
+            val result =
+                SemanticUnderstanding.interpret(
+                    InspectionElement(label, "android.widget.Button", true),
+                )
+            assertEquals(label, expectedIntent, result.intent)
+        }
+    }
+
+    @Test
+    fun unknownClickableLabelRemainsUnknownWithLowConfidence() {
+        val result =
+            SemanticUnderstanding.interpret(
+                InspectionElement("Découvrir", "android.widget.Button", true),
+            )
+
+        assertEquals(SemanticIntent.UNKNOWN, result.intent)
+        assertTrue(result.confidence < 0.4f)
+        assertTrue(result.evidence.contains("لم تُخترع وظيفة"))
+    }
+
+    @Test
+    fun contextualEvidenceIncreasesConfidenceAndIsExplained() {
+        val isolated =
+            SemanticUnderstanding.interpret(
+                InspectionElement("OUVRIR", "android.widget.Button", true),
+            )
+        val contextual =
+            SemanticUnderstanding.interpret(
+                InspectionElement(
+                    "OUVRIR",
+                    "android.widget.Button",
+                    true,
+                    sectionTitle = "Accéder aux tâches vidéo",
+                    sectionDescription = "Consulter les vidéos disponibles",
+                ),
+            )
+
+        assertTrue(contextual.confidence > isolated.confidence)
+        assertTrue(contextual.evidence.contains("عنوان القسم"))
+        assertTrue(contextual.evidence.contains("السياق يؤيد تصنيف الفعل"))
+        assertEquals(SemanticLanguage.FRENCH, contextual.language)
+    }
+
+    @Test
+    fun normalizesFrenchAccentsAndArabicDiacritics() {
+        val french =
+            SemanticUnderstanding.interpret(
+                InspectionElement("VÉRIFIER", "android.widget.Button", true),
+            )
+        val arabic =
+            SemanticUnderstanding.interpret(
+                InspectionElement("تَحَقَّق", "android.widget.Button", true),
+            )
+
+        assertEquals(SemanticIntent.AUTHENTICATE, french.intent)
+        assertEquals(SemanticLanguage.FRENCH, french.language)
+        assertEquals(SemanticIntent.AUTHENTICATE, arabic.intent)
+        assertEquals(SemanticLanguage.ARABIC, arabic.language)
+    }
+
+    @Test
+    fun recognizesInputAndCheckableRolesWithoutInferringAnAction() {
+        val input =
+            SemanticUnderstanding.interpret(
+                InspectionElement("Email", "android.widget.EditText", false),
+            )
+        val checkable =
+            SemanticUnderstanding.interpret(
+                InspectionElement("Remember me", "android.widget.CheckBox", true),
+            )
+
+        assertEquals(SemanticRole.INPUT, input.role)
+        assertEquals(SemanticIntent.DISPLAY, input.intent)
+        assertEquals(SemanticRole.CHECKABLE, checkable.role)
+    }
+
+    @Test
+    fun conflictingContextReducesConfidenceButKeepsExplicitHighRiskLabel() {
+        val isolated =
+            SemanticUnderstanding.interpret(
+                InspectionElement("Buy now", "android.widget.Button", true),
+            )
+        val conflicting =
+            SemanticUnderstanding.interpret(
+                InspectionElement(
+                    "Buy now",
+                    "android.widget.Button",
+                    true,
+                    sectionTitle = "Delete account",
+                ),
+            )
+
+        assertTrue(conflicting.confidence < isolated.confidence)
+        assertEquals(SemanticIntent.PURCHASE, conflicting.intent)
+        assertEquals(SemanticRisk.REVIEW_REQUIRED, conflicting.risk)
+        assertTrue(conflicting.evidence.contains("تعارض بين الفعل والسياق"))
+    }
+}

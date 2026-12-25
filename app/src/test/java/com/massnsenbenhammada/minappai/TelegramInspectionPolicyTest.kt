@@ -97,11 +97,81 @@ class TelegramInspectionPolicyTest {
     }
 
     @Test
+    fun associatesButtonWithPrecedingSectionTitleAndDescription() {
+        val section =
+            node(
+                "android.widget.FrameLayout",
+                children =
+                    listOf(
+                        node("android.widget.TextView", "Tâches vidéo"),
+                        node("android.widget.TextView", "Regardez des vidéos, likez et abonnez-vous sur YouTube"),
+                        node("android.widget.Button", "OUVRIR", clickable = true),
+                    ),
+            )
+
+        val result =
+            TelegramInspectionPolicy.extract(
+                TelegramInspectionPolicy.TELEGRAM_PACKAGE,
+                webView(children = listOf(section)),
+            )
+
+        val button = result?.first { it.text == "OUVRIR" }
+        assertEquals("Tâches vidéo", button?.sectionTitle)
+        assertEquals("Regardez des vidéos, likez et abonnez-vous sur YouTube", button?.sectionDescription)
+    }
+
+    @Test
     fun returnsEmptyListForAnEmptyWebView() {
         assertEquals(
             emptyList<InspectionElement>(),
             TelegramInspectionPolicy.extract(TelegramInspectionPolicy.TELEGRAM_PACKAGE, webView()),
         )
+    }
+
+    @Test
+    fun doesNotUseSensitiveSiblingAsSectionContext() {
+        val section =
+            node(
+                "android.widget.FrameLayout",
+                children =
+                    listOf(
+                        node("android.widget.TextView", "Password"),
+                        node("android.widget.Button", "Continue", clickable = true),
+                    ),
+            )
+
+        val result =
+            TelegramInspectionPolicy.extract(
+                TelegramInspectionPolicy.TELEGRAM_PACKAGE,
+                webView(children = listOf(section)),
+            )
+        val button = result?.single { it.text == "Continue" }
+
+        assertEquals("", button?.sectionTitle)
+        assertEquals("", button?.sectionDescription)
+    }
+
+    @Test
+    fun doesNotUseClickableSiblingAsSectionContext() {
+        val section =
+            node(
+                "android.widget.FrameLayout",
+                children =
+                    listOf(
+                        node("android.widget.Button", "Open another section", clickable = true),
+                        node("android.widget.Button", "Continue", clickable = true),
+                    ),
+            )
+
+        val result =
+            TelegramInspectionPolicy.extract(
+                TelegramInspectionPolicy.TELEGRAM_PACKAGE,
+                webView(children = listOf(section)),
+            )
+        val button = result?.last { it.text == "Continue" }
+
+        assertEquals("", button?.sectionTitle)
+        assertEquals("", button?.sectionDescription)
     }
 
     private fun webView(

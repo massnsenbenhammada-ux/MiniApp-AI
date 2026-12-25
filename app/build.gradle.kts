@@ -8,6 +8,10 @@ plugins {
     id("org.jetbrains.kotlinx.kover")
 }
 
+ktlint {
+    version.set("1.5.0")
+}
+
 android {
     namespace = "com.massnsenbenhammada.minappai"
     compileSdk = 35
