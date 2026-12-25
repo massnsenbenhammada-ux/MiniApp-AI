@@ -79,3 +79,11 @@
 - Repair: extracted `SemanticModels.kt`, `SemanticLexicon.kt`, `LanguageLexicon.kt`, `SemanticTextNormalizer.kt`, `LanguageDetector.kt`, `IntentClassifier.kt`, and `ContextAnalyzer.kt`; reduced `SemanticUnderstanding.kt` to the composition entry point. Added regression tests for non-clickable `Récupérer` (CLAIM_REWARD intent with TEXT role) and `COMMANDER` (PURCHASE + REVIEW_REQUIRED).
 - Confirm: not yet established. Latest recorded code head before this documentation commit was `03402f2a37e25126874c02029852001c8cb6b506`; documentation commits will advance the branch again, so final CI must be checked on the final resulting SHA. No local Gradle/Android SDK environment was available in this session; therefore no local compilation, unit tests, formatter, Detekt, or APK build is claimed.
 - Current status: PR #5 remains open/unmerged, Phase 2 remains in progress, and corrected APK/device validation remains pending until CI succeeds. PR #6 remains a documentation-only Draft and is not evidence of implemented knowledge-base runtime behavior.
+
+
+## 2026-12-25 — ODRCA-Plus: formatter preflight follow-up after component extraction
+
+- Observe: CI run #51828571157 on intermediate head `f2b04b9ab23994ad8d7acaa7384f85eab839f3d8` passed Gradle's `:app:ktlintFormat` task but the required preflight correctly failed because tracked Kotlin source would be modified. The exact diff identified four formatting-only changes in `SemanticLexicon.kt`, `SemanticModels.kt`, `SemanticTextNormalizer.kt`, and `SemanticUnderstanding.kt`. All eight downstream jobs were skipped.
+- Diagnose: this was not a new semantic/compiler defect; the committed source had not yet been normalized to the formatter's required layout. No check was disabled and no threshold was changed.
+- Repair: applied the exact formatter diff: removed the extra blank line before the lexicon object close, expanded the four model data classes to ktlint's multiline declaration form, split the Normalizer call, and split the language-detector call chain.
+- Confirm: final-head CI remains pending. Latest source head before this documentation update was `2125ccf1973541111aa88dd7a89053705bc8d342`; documentation updates advance the branch again, so the exact resulting PR head must receive the final run.
