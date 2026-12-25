@@ -171,4 +171,84 @@ class SemanticUnderstandingTest {
         assertEquals(SemanticRisk.REVIEW_REQUIRED, conflicting.risk)
         assertTrue(conflicting.evidence.contains("تعارض بين الفعل والسياق"))
     }
+
+    @Test
+    fun recognizesFrenchRewardClaimsAndMarksExchangeForReview() {
+        val claim =
+            SemanticUnderstanding.interpret(
+                InspectionElement("Récupérer", "android.widget.Button", true),
+            )
+        val exchange =
+            SemanticUnderstanding.interpret(
+                InspectionElement("Échanger", "android.widget.Button", true),
+            )
+
+        assertEquals(SemanticIntent.CLAIM_REWARD, claim.intent)
+        assertEquals(SemanticRisk.LOW, claim.risk)
+        assertEquals(SemanticLanguage.FRENCH, claim.language)
+        assertEquals(SemanticIntent.EXCHANGE, exchange.intent)
+        assertEquals(SemanticRisk.REVIEW_REQUIRED, exchange.risk)
+        assertEquals(SemanticLanguage.FRENCH, exchange.language)
+    }
+
+    @Test
+    fun recognizesCombinedDailyRewardButtonLabel() {
+        val result =
+            SemanticUnderstanding.interpret(
+                InspectionElement(
+                    "Jour 1 sur 7 — la récompense vous attend Récupérer Pass saisonnier",
+                    "android.widget.Button",
+                    true,
+                ),
+            )
+
+        assertEquals(SemanticIntent.CLAIM_REWARD, result.intent)
+        assertEquals(SemanticRisk.LOW, result.risk)
+        assertEquals(SemanticLanguage.FRENCH, result.language)
+    }
+
+    @Test
+    fun recognizesNavigationDestinationsOnlyWhenClickable() {
+        val labels = listOf("shop", "Tasks", "Menu", "Boutique", "Tâches")
+
+        labels.forEach { label ->
+            val clickable =
+                SemanticUnderstanding.interpret(
+                    InspectionElement(label, "android.widget.Button", true),
+                )
+            val staticText =
+                SemanticUnderstanding.interpret(
+                    InspectionElement(label, "android.widget.TextView", false),
+                )
+
+            assertEquals(label, SemanticIntent.NAVIGATE, clickable.intent)
+            assertEquals(label, SemanticIntent.DISPLAY, staticText.intent)
+            assertEquals(SemanticRole.TEXT, staticText.role)
+        }
+    }
+
+    @Test
+    fun preservesTextRoleWhenBackLabelIsNotMarkedClickable() {
+        val result =
+            SemanticUnderstanding.interpret(
+                InspectionElement("Go Back", "android.widget.TextView", false),
+            )
+
+        assertEquals(SemanticRole.TEXT, result.role)
+        assertEquals(SemanticIntent.BACK, result.intent)
+        assertTrue(result.evidence.contains("لا يحدد العنصر قابلاً للنقر"))
+    }
+
+    @Test
+    fun recognizesArabicRewardClaimWithoutChangingItsRiskClassification() {
+        val result =
+            SemanticUnderstanding.interpret(
+                InspectionElement("استلم المكافأة", "android.widget.Button", true),
+            )
+
+        assertEquals(SemanticIntent.CLAIM_REWARD, result.intent)
+        assertEquals(SemanticRisk.LOW, result.risk)
+        assertEquals(SemanticLanguage.ARABIC, result.language)
+    }
+
 }
