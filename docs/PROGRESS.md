@@ -76,19 +76,19 @@ Tasks:
 
 
 ## Phase 2 — Semantic Understanding
-**Status:** In progress. Explicitly authorized by the user on 2026-12-25. Working branch: `feature/phase2-semantic-understanding`, based directly on Phase 1 merge SHA `70caae6291f5e1495f9066fb09ee7e50df23b4ab`.
+**Status:** In progress. Phase 2 implementation PR #3 is merged; the user's three physical-device scans exposed additional false negatives. Corrective PR #5 is open on branch `fix/phase2-semantic-label-coverage`, based on current `main` SHA `7584f3c78fa997bf4fe5a3629936e4aa56f93110`. No merge or Phase 3 transition is authorized.
 
-**Approved direction:** Turn the read-only element metadata into an understandable, evidence-backed description of the visible interface. Interpret visible labels and Android element types in Arabic and English; derive a probable UI role and intent; expose confidence and the textual evidence; flag high-consequence intents (purchase, transfer/withdrawal, deletion, sharing, and authentication) as requiring review/approval. This phase remains observational: it must not click, type, gesture, submit, publish, purchase, transfer, or delete anything.
+**Approved direction:** Turn the read-only element metadata into an understandable, evidence-backed description of the visible interface. Interpret visible labels and Android element types in Arabic, English, and French; derive a probable UI role and intent; expose confidence and the textual evidence; flag high-consequence intents (purchase, transfer/withdrawal, deletion, sharing, and authentication) as requiring review/approval. This phase remains observational: it must not click, type, gesture, submit, publish, purchase, transfer, or delete anything.
 
 **Phase 2 implementation boundary (current increment):** The first vertical slice classifies each extracted element using its visible label, class/type, and clickable flag. It is a deterministic local heuristic, not an LLM and not full screen-level contextual reasoning. Confidence values are heuristic indicators, not statistically calibrated probabilities. Unknown labels must remain unknown/display-only; never invent a specific action from weak evidence. No screen text is uploaded or sent to an external service.
 
 **Acceptance criteria:**
 - Produce a semantic role for visible elements (button, link, input, checkable, text, or unknown).
-- Infer only a probable intent from explicit Arabic/English label evidence; otherwise return display/unknown.
-- Return a confidence indicator and human-readable evidence for each interpretation.
+- Infer only a probable intent from explicit Arabic/French/English label evidence; otherwise return display/unknown. Generic destination nouns may imply navigation only when Android reports the element clickable.
+- Return a heuristic confidence indicator and human-readable evidence for each interpretation; display the detected language and explain observed clickability. The UI must state that the score is approximate, not a statistical probability.
 - Mark consequential intents as review-required; this is a warning only and does not enable execution.
-- Display semantic labels alongside the original local inspection history without changing the Phase 1 extraction contract or persistence schema.
-- Add unit tests for Arabic and English labels, role classification, unknown labels, and risk flags.
+- Display semantic labels, language, and evidence alongside the original local inspection history in a scrollable history region without changing the Phase 1 extraction contract or persistence schema.
+- Add unit tests for Arabic, French, and English labels, role classification, reward-claim and exchange intents, clickable-only destinations, static headings, unknown labels, and risk flags.
 - Preserve all Phase 1 privacy, package gating, sensitive-field exclusion, local-only storage, and read-only constraints.
 - All eight CI checks must pass on the exact final PR head; then obtain user approval before merge or any Phase 3 work.
 
@@ -96,8 +96,11 @@ Tasks:
 - [x] Implement and CI-verify semantic role/intent/risk interpretation for Arabic and English labels.
 - [x] Add regression tests for known intents, unknown labels, confidence bounds, and approval-required risk flags (unit tests PASS in run #51753395473).
 - [x] Display semantic interpretation in the local history without changing stored raw inspection records (Build APK and Android Lint PASS in run #51753395473).
-- [ ] Validate the interpretation on a physical Android device using synthetic/non-sensitive test labels; record false positives and unknowns.
-- [x] Pass all 8 CI jobs on PR head `b22b4135ba18199154224660396e7025b5dc4435` (run #51753395473, 8/8 PASS); debug APK artifact produced. Physical-device validation and merge approval remain pending.
+- [ ] Validate the corrected interpretation on a physical Android device using non-sensitive Arabic, French, and English labels; record false positives and unknowns. Three live Mini App scans have been reviewed, but the corrected APK has not yet been re-tested.
+- [ ] Verify French reward-claim/exchange vocabulary and clickable-only destination labels on the corrected build (PR #5).
+- [ ] Verify evidence/language display and the approximate-score notice in the scrollable local history.
+- [ ] Pass all 8 CI jobs on the exact final PR #5 head; the latest corrective run is pending. Earlier runs do not substitute for final-head verification.
+- [x] Pass all 8 CI jobs on PR #3 head `b22b4135ba18199154224660396e7025b5dc4435` (run #51753395473, 8/8 PASS); this verifies the original Phase 2 increment only, not the corrective PR #5 changes.
 
 ## Approved product direction — future task automation (2026-12-25)
 
