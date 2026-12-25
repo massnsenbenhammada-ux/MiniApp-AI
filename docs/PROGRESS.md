@@ -134,3 +134,12 @@ The user can configure multiple primary apps and their order. The agent processe
 - **Very complex tasks:** nested Mini App workflows and child-task orchestration, after the simple task engine is stable and tested.
 
 The current Phase 2 status and its existing acceptance evidence are unchanged by this product-scope decision. No future phase is started or marked complete by this documentation update.
+
+
+## 2026-12-25 — Semantic Knowledge Base approved design
+- User approved the local-first, multilingual semantic knowledge-base direction for Phase 2: curated MiniApp domain lexicon as the authority, external lexical datasets as advisory sources, offline runtime resolution, explicit provenance/license metadata, and review of unknown/ambiguous phrases.
+- Added `docs/SEMANTIC_KNOWLEDGE_BASE.md` and linked it from `docs/ARCHITECTURE.md`. This is a design/documentation increment only; it does not claim the dictionary or runtime integration is implemented.
+- ODRCA observation: `main` is still at Phase 1 merge SHA `7584f3c78fa997bf4fe5a3629936e4aa56f93110`. PR #5 remains open and unmerged at head `e7ca40c94cf446c0c9423fac6e383a01b479bf9d`. Its latest observed CI run #51820703498 failed at the required ODRCA-Plus preflight because detekt reported one MaxLineLength violation in `SemanticUnderstanding.kt:281`; all downstream jobs were skipped. This existing failure must be diagnosed and corrected on PR #5 before further classifier integration or phase completion.
+- External resource review: OMW is promising, but its project documentation says component wordnets have individual licenses. No dataset has been imported. Exact Arabic, French, and English package licenses, attributions, size, and redistribution conditions must be checked separately before bundling. ConceptNet remains optional and requires its own audit.
+- Predictive risks: APK size growth, licensing incompatibility, false synonym matches, ambiguous/polysemous phrases, data-version drift, and accidentally conflating lexical meaning with Android clickability. Mitigations and acceptance criteria are in the design document.
+- Next bounded increment: resolve the already-failing PR #5 preflight without weakening checks; then implement a small deterministic resolver and curated fixture set on an isolated branch, with unit tests for aliases, ambiguity, negative examples, language, provenance, and strict separation from clickability. Do not import bulk OMW data or alter task-execution behavior in that increment.
