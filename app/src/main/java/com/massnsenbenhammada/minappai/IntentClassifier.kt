@@ -1,28 +1,25 @@
 package com.massnsenbenhammada.minappai
 
 internal object IntentClassifier {
-    private val statusPrefixedDestinationMarkers =
-        setOf(
-            "evenement d hiver",
-            "winter event",
-        )
-
     fun findIntentMatch(
         text: String,
         clickable: Boolean,
     ): RuleMatch? {
         val statusPrefixedDestination =
-            statusPrefixedDestinationMarkers.firstOrNull { marker ->
-                clickable &&
-                    text.startsWith("active ") &&
+            SemanticLexicon.statusPrefixedDestinationMarkers.firstOrNull { marker ->
+                text.startsWith("active ") &&
                     SemanticTextNormalizer.containsPhrase(text, marker)
             }
         if (statusPrefixedDestination != null) {
-            return RuleMatch(
-                SemanticIntent.NAVIGATE,
-                SemanticRisk.LOW,
-                statusPrefixedDestination,
-            )
+            return if (clickable) {
+                RuleMatch(
+                    SemanticIntent.NAVIGATE,
+                    SemanticRisk.LOW,
+                    statusPrefixedDestination,
+                )
+            } else {
+                null
+            }
         }
 
         val candidates =
