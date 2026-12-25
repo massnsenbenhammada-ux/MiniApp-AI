@@ -180,7 +180,7 @@ class SemanticUnderstandingTest {
             )
         val exchange =
             SemanticUnderstanding.interpret(
-                InspectionElement("Échangez", "android.widget.Button", true),
+                InspectionElement("Échanger", "android.widget.Button", true),
             )
 
         assertEquals(SemanticIntent.CLAIM_REWARD, claim.intent)
