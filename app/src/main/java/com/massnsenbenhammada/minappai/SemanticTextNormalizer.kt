@@ -9,7 +9,8 @@ internal object SemanticTextNormalizer {
     private val arabicDiacriticsRegex = Regex("""[\u064B-\u065F\u0670]""")
 
     fun normalize(value: String): String =
-        Normalizer.normalize(value.lowercase(Locale.ROOT), Normalizer.Form.NFD)
+        Normalizer
+            .normalize(value.lowercase(Locale.ROOT), Normalizer.Form.NFD)
             .replace(combiningMarksRegex, "")
             .replace('ـ', ' ')
             .replace(arabicDiacriticsRegex, "")
