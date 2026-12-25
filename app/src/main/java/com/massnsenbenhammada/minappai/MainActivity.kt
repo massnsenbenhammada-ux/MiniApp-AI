@@ -12,6 +12,7 @@ import android.view.WindowInsets
 import android.view.WindowInsetsController
 import android.widget.Button
 import android.widget.LinearLayout
+import android.widget.ScrollView
 import android.widget.TextView
 import com.massnsenbenhammada.minappai.core.FoundationStatus
 import java.text.DateFormat
@@ -67,11 +68,16 @@ class MainActivity : Activity() {
             },
         )
         content.addView(historyView)
-        setContentView(content)
+        val scrollView =
+            ScrollView(this).apply {
+                isFillViewport = true
+                addView(content)
+            }
+        setContentView(scrollView)
 
         requestNotificationPermission()
         configureStatusBar()
-        applySystemBarInsets(content)
+        applySystemBarInsets(scrollView)
         refreshHistory()
     }
 
@@ -123,12 +129,18 @@ class MainActivity : Activity() {
                 records.joinToString("\n\n") { record ->
                     val timestamp = DateFormat.getDateTimeInstance().format(Date(record.timestamp))
                     val elements =
-                        record.elements.take(HISTORY_ELEMENTS_TO_SHOW).joinToString("\n") { element ->
+                        record.elements.take(HISTORY_ELEMENTS_TO_SHOW).joinToString("\n\n") { element ->
                             val meaning = SemanticUnderstanding.interpret(element)
-                            meaning.role.label +
-                                " | " + meaning.intent.label +
-                                " | " + meaning.risk.label +
-                                " | الثقة: " + (meaning.confidence * 100).toInt() + "% | " + element.text
+                            val summary =
+                                listOf(
+                                    meaning.role.label,
+                                    meaning.intent.label,
+                                    meaning.risk.label,
+                                    "الثقة: " + (meaning.confidence * 100).toInt() + "%",
+                                    meaning.language.label,
+                                    element.text,
+                                ).joinToString(" | ")
+                            summary + "\nالدليل: " + meaning.evidence
                         }
                     timestamp + "\n" + if (elements.isBlank()) "لم يُستخرج نص ظاهر." else elements
                 }
