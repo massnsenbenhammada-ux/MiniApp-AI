@@ -79,3 +79,4 @@ These are required test areas for the future simple-task release and later updat
 - Sensitive/consequential actions require explicit approval; unsupported or uncertain states fail closed.
 - Verify logs contain only necessary sanitized task metadata and do not retain passwords, tokens, payment details, or unrelated personal content.
 - Test bounded timeouts, retry limits, idempotency/duplicate prevention, interruption recovery, and honest partial/blocked reporting.
+- Verify the observed clickable composite `Active ÉVÉNEMENT D'HIVER Collectez des flocons, échangez-les contre des prix` is NAVIGATE, while standalone `Active` remains ACTIVATE and the same non-clickable static card remains DISPLAY.
