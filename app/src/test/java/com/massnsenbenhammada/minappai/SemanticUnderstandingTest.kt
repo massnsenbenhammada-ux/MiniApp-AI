@@ -70,7 +70,7 @@ class SemanticUnderstandingTest {
                 "ACHETER" to SemanticIntent.PURCHASE,
                 "RETIRER" to SemanticIntent.TRANSFER,
                 "VALIDER" to SemanticIntent.SUBMIT,
-                "ANNULER" to SemanticIntent.CLOSE,
+                "ANNULER" to SemanticIntent.CANCEL,
                 "CONTINUER" to SemanticIntent.SUBMIT,
             )
 
@@ -81,6 +81,58 @@ class SemanticUnderstandingTest {
                 )
             assertEquals(label, expectedIntent, result.intent)
         }
+    }
+
+
+    @Test
+    fun unknownClickableLabelRemainsUnknownWithLowConfidence() {
+        val result =
+            SemanticUnderstanding.interpret(
+                InspectionElement("Découvrir", "android.widget.Button", true),
+            )
+
+        assertEquals(SemanticIntent.UNKNOWN, result.intent)
+        assertTrue(result.confidence < 0.4f)
+        assertTrue(result.evidence.contains("لم تُخترع وظيفة"))
+    }
+
+    @Test
+    fun contextualEvidenceIncreasesConfidenceAndIsExplained() {
+        val isolated =
+            SemanticUnderstanding.interpret(
+                InspectionElement("OUVRIR", "android.widget.Button", true),
+            )
+        val contextual =
+            SemanticUnderstanding.interpret(
+                InspectionElement(
+                    "OUVRIR",
+                    "android.widget.Button",
+                    true,
+                    sectionTitle = "Tâches vidéo",
+                    sectionDescription = "Regardez des vidéos",
+                ),
+            )
+
+        assertTrue(contextual.confidence > isolated.confidence)
+        assertTrue(contextual.evidence.contains("عنوان القسم"))
+        assertEquals(SemanticLanguage.FRENCH, contextual.language)
+    }
+
+    @Test
+    fun normalizesFrenchAccentsAndArabicDiacritics() {
+        val french =
+            SemanticUnderstanding.interpret(
+                InspectionElement("VÉRIFIER", "android.widget.Button", true),
+            )
+        val arabic =
+            SemanticUnderstanding.interpret(
+                InspectionElement("تَحَقَّق", "android.widget.Button", true),
+            )
+
+        assertEquals(SemanticIntent.AUTHENTICATE, french.intent)
+        assertEquals(SemanticLanguage.FRENCH, french.language)
+        assertEquals(SemanticIntent.AUTHENTICATE, arabic.intent)
+        assertEquals(SemanticLanguage.ARABIC, arabic.language)
     }
 
     @Test
