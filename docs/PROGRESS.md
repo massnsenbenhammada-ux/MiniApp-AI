@@ -134,3 +134,27 @@ The user can configure multiple primary apps and their order. The agent processe
 - **Very complex tasks:** nested Mini App workflows and child-task orchestration, after the simple task engine is stable and tested.
 
 The current Phase 2 status and its existing acceptance evidence are unchanged by this product-scope decision. No future phase is started or marked complete by this documentation update.
+
+
+## Phase 2A — UI State Snapshot and Redaction
+
+**Status:** Implementation in progress on `feature/phase2a-ui-state-redaction`, created from `main` at base SHA `7584f3c78fa997bf4fe5a3629936e4aa56f93110`. PR #5 and PR #6 remain open and unchanged.
+
+**Scope:** Introduce structural capture metadata while preserving the existing `InspectionElement` API and legacy history compatibility; redact identifiers and formatted numeric/financial values before context extraction and again at persistence; prevent sibling-label context from retaining an earlier section title; expose independent lexical confidence, structural evidence, and action-risk fields.
+
+**Implemented on this branch (CI pending):**
+- Add `UIStateSnapshot`, `ScreenBounds`, `InspectionSource`, and `CaptureMode`.
+- Extend accessibility/inspection elements with scan-local `nodeId`, `parentId`, screen/parent bounds, redaction state, optional `sectionId`, source, and capture mode.
+- Capture node IDs and Android bounds from the active Telegram WebView subtree.
+- Apply deterministic early redaction in node metadata capture and sanitize the accessibility snapshot before section-context extraction; apply a final redaction pass in `InspectionStore.append()`.
+- Preserve legacy JSON records by defaulting newly added metadata when fields are absent.
+- Reset inferred sibling section title/description from the nearest local preceding labels rather than appending them to a stale inherited title.
+- Add `lexicalConfidence`, `structuralConfidence`, and `actionRisk` while retaining the legacy `confidence` field for compatibility. Structural confidence is an evidence score based on captured IDs/bounds, not a calibrated probability; action risk is independent of confidence.
+- Add regression tests for identifiers/display-name metadata, formatted balances, redaction before section-context assignment, adjacent-card parent/bounds preservation, legacy storage compatibility, and independent confidence/action-risk fields.
+
+**Remaining acceptance evidence:**
+- Full GitHub Actions run must pass on the exact final PR head; no CI result is claimed yet.
+- Review all CI findings and update the implementation only from fresh evidence.
+- Manual Android 15 / Infinix HOT 60i validation remains pending, especially actual bounds and redaction behavior from Telegram Accessibility nodes.
+- Confirm that no raw personal identifiers or financial values remain in persisted JSON.
+- Phase 2A remains incomplete and unapproved until CI and required validation evidence are reviewed by the user.

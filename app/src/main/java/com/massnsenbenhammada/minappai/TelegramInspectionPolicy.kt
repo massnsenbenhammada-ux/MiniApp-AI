@@ -32,7 +32,8 @@ object TelegramInspectionPolicy {
         root: AccessibilityNodeSnapshot?,
     ): List<InspectionElement>? {
         if (packageName == TELEGRAM_PACKAGE && root != null) {
-            val webView = findWebView(root, 0, intArrayOf(0))
+            val safeRoot = RedactionGate.redactAccessibilityTree(root)
+            val webView = findWebView(safeRoot, 0, intArrayOf(0))
             if (webView != null) {
                 val result = mutableListOf<InspectionElement>()
                 val visited = intArrayOf(0)
@@ -98,6 +99,11 @@ object TelegramInspectionPolicy {
                     clickable = node.clickable,
                     sectionTitle = context.sectionTitle,
                     sectionDescription = context.sectionDescription,
+                    nodeId = node.nodeId,
+                    parentId = node.parentId,
+                    boundsInScreen = node.boundsInScreen,
+                    boundsInParent = node.boundsInParent,
+                    redacted = node.redacted,
                 )
         }
     }
@@ -107,7 +113,7 @@ object TelegramInspectionPolicy {
         inherited: SemanticContext,
     ): SemanticContext {
         val value = visibleValue(node)
-        return if (value.isNotEmpty() && !node.clickable) {
+        return if (value.isNotEmpty() && !node.clickable && !node.redacted) {
             inherited.withLabel(value)
         } else {
             inherited
@@ -126,7 +132,9 @@ object TelegramInspectionPolicy {
             if (visited[0] >= MAX_NODES) break
             val childContext = contextForPrecedingLabels(descendantContext, precedingLabels)
             collect(child, depth + 1, visited, result, childContext)
-            if (!child.clickable && !InspectionSensitivity.isSensitiveNode(child)) {
+            if (child.clickable) {
+                precedingLabels.clear()
+            } else if (!child.redacted && !InspectionSensitivity.isSensitiveNode(child)) {
                 val childLabel = visibleValue(child)
                 if (childLabel.isNotEmpty()) {
                     precedingLabels += childLabel.take(MAX_CONTEXT_LENGTH)
@@ -146,20 +154,10 @@ object TelegramInspectionPolicy {
         precedingLabels: List<String>,
     ): SemanticContext {
         if (precedingLabels.isEmpty()) return inherited
-        return if (inherited.sectionTitle.isBlank()) {
-            inherited.copy(
-                sectionTitle = precedingLabels.first(),
-                sectionDescription = precedingLabels.drop(1).joinToString(" ").take(MAX_CONTEXT_LENGTH),
-            )
-        } else {
-            inherited.copy(
-                sectionDescription =
-                    (listOf(inherited.sectionDescription) + precedingLabels)
-                        .filter(String::isNotBlank)
-                        .joinToString(" ")
-                        .take(MAX_CONTEXT_LENGTH),
-            )
-        }
+        return inherited.copy(
+            sectionTitle = precedingLabels.first().take(MAX_CONTEXT_LENGTH),
+            sectionDescription = precedingLabels.drop(1).joinToString(" ").take(MAX_CONTEXT_LENGTH),
+        )
     }
 
     private data class SemanticContext(

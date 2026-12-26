@@ -50,6 +50,27 @@ enum class SemanticLanguage(
     UNKNOWN("غير محدد"),
 }
 
+private fun actionRiskFor(
+    intent: SemanticIntent,
+    risk: SemanticRisk,
+): ActionRisk =
+    when {
+        risk == SemanticRisk.REVIEW_REQUIRED ||
+            intent == SemanticIntent.PURCHASE ||
+            intent == SemanticIntent.TRANSFER ||
+            intent == SemanticIntent.DELETE ||
+            intent == SemanticIntent.SHARE ||
+            intent == SemanticIntent.AUTHENTICATE ||
+            intent == SemanticIntent.SUBMIT ||
+            intent == SemanticIntent.CANCEL -> ActionRisk.CONFIRM_REQUIRED
+        intent == SemanticIntent.NAVIGATE ||
+            intent == SemanticIntent.SEARCH ||
+            intent == SemanticIntent.BACK ||
+            intent == SemanticIntent.CLOSE ||
+            intent == SemanticIntent.REFRESH -> ActionRisk.NAVIGATE
+        else -> ActionRisk.SAFE_DISPLAY
+    }
+
 data class SemanticInterpretation(
     val role: SemanticRole,
     val intent: SemanticIntent,
@@ -57,6 +78,9 @@ data class SemanticInterpretation(
     val confidence: Float,
     val evidence: String,
     val language: SemanticLanguage,
+    val lexicalConfidence: Float = confidence,
+    val structuralConfidence: Float = 0f,
+    val actionRisk: ActionRisk = actionRiskFor(intent, risk),
 )
 
 object SemanticUnderstanding {
@@ -295,14 +319,29 @@ object SemanticUnderstanding {
         val context = analyzeContext(contextText, intent)
         val language = match?.marker?.let(::detectLanguage) ?: detectLanguage(normalizedText)
 
+        val semanticRisk = match?.risk ?: SemanticRisk.LOW
+        val lexicalConfidence = calculateConfidence(match?.marker, role, element, context)
         return SemanticInterpretation(
             role = role,
             intent = intent,
-            risk = match?.risk ?: SemanticRisk.LOW,
-            confidence = calculateConfidence(match?.marker, role, element, context),
+            risk = semanticRisk,
+            confidence = lexicalConfidence,
             evidence = buildEvidence(match?.marker, role, element, context),
             language = language,
+            lexicalConfidence = lexicalConfidence,
+            structuralConfidence = calculateStructuralConfidence(element),
+            actionRisk = actionRiskFor(intent, semanticRisk),
         )
+    }
+
+    private fun calculateStructuralConfidence(element: InspectionElement): Float {
+        var score = 0f
+        if (element.nodeId.isNotBlank()) score += 0.15f
+        if (!element.parentId.isNullOrBlank()) score += 0.25f
+        val bounds = element.boundsInScreen
+        if (bounds != null && bounds.right > bounds.left && bounds.bottom > bounds.top) score += 0.35f
+        if (!element.sectionId.isNullOrBlank()) score += 0.25f
+        return score.coerceIn(0f, 1f)
     }
 
     private fun findIntentMatch(text: String): RuleMatch? {

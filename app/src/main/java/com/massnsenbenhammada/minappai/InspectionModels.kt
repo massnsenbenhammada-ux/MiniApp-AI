@@ -10,6 +10,11 @@ data class AccessibilityNodeSnapshot(
     val clickable: Boolean = false,
     val sensitive: Boolean = false,
     val children: List<AccessibilityNodeSnapshot> = emptyList(),
+    val nodeId: String = "",
+    val parentId: String? = null,
+    val boundsInScreen: ScreenBounds? = null,
+    val boundsInParent: ScreenBounds? = null,
+    val redacted: Boolean = false,
 )
 
 data class InspectionElement(
@@ -18,6 +23,14 @@ data class InspectionElement(
     val clickable: Boolean,
     val sectionTitle: String = "",
     val sectionDescription: String = "",
+    val nodeId: String = "",
+    val parentId: String? = null,
+    val boundsInScreen: ScreenBounds? = null,
+    val boundsInParent: ScreenBounds? = null,
+    val source: InspectionSource = InspectionSource.ACCESSIBILITY,
+    val captureMode: CaptureMode = CaptureMode.USER_TRIGGERED_SCAN,
+    val redacted: Boolean = false,
+    val sectionId: String? = null,
 )
 
 data class InspectionRecord(

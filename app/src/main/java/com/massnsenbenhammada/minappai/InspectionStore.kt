@@ -12,11 +12,79 @@ class InspectionStore(
 
     fun append(elements: List<InspectionElement>) {
         val records = load().toMutableList()
-        records += InspectionRecord(System.currentTimeMillis(), elements)
-        val boundedRecords = records.takeLast(MAX_RECORDS)
+        records +=
+            InspectionRecord(
+                System.currentTimeMillis(),
+                elements.map(RedactionGate::redactElement),
+            )
+        persist(records.takeLast(MAX_RECORDS))
+    }
+
+    fun load(): List<InspectionRecord> {
+        val stored = preferences.getString(KEY_HISTORY, "[]") ?: "[]"
+        val json = runCatching { JSONArray(stored) }.getOrElse { JSONArray() }
+        val records =
+            (0 until json.length()).mapNotNull { index ->
+                val record = json.optJSONObject(index) ?: return@mapNotNull null
+                val elementsJson = record.optJSONArray("elements") ?: JSONArray()
+                val elements =
+                    (0 until elementsJson.length()).mapNotNull { elementIndex ->
+                        val element = elementsJson.optJSONObject(elementIndex) ?: return@mapNotNull null
+                        val text =
+                            element.optString("text").takeIf(String::isNotBlank)
+                                ?: return@mapNotNull null
+                        InspectionElement(
+                            text = text,
+                            type = element.optString("type", "unknown"),
+                            clickable = element.optBoolean("clickable", false),
+                            sectionTitle = element.optString("sectionTitle", ""),
+                            sectionDescription = element.optString("sectionDescription", ""),
+                            nodeId = element.optString("nodeId", ""),
+                            parentId = element.optString("parentId").takeIf { it.isNotBlank() && it != "null" },
+                            boundsInScreen = element.optJSONArray("boundsInScreen").toScreenBounds(),
+                            boundsInParent = element.optJSONArray("boundsInParent").toScreenBounds(),
+                            source =
+                                runCatching {
+                                    InspectionSource.valueOf(
+                                        element.optString("source", InspectionSource.ACCESSIBILITY.name),
+                                    )
+                                }.getOrDefault(InspectionSource.ACCESSIBILITY),
+                            captureMode =
+                                runCatching {
+                                    CaptureMode.valueOf(
+                                        element.optString("captureMode", CaptureMode.USER_TRIGGERED_SCAN.name),
+                                    )
+                                }.getOrDefault(CaptureMode.USER_TRIGGERED_SCAN),
+                            redacted = element.optBoolean("redacted", false),
+                            sectionId = element.optString("sectionId").takeIf { it.isNotBlank() && it != "null" },
+                        )
+                    }
+                InspectionRecord(record.optLong("timestamp"), elements)
+            }
+        val safeRecords =
+            records.map { record ->
+                record.copy(elements = record.elements.map(RedactionGate::redactElement))
+            }
+        if (safeRecords != records) {
+            persist(safeRecords.takeLast(MAX_RECORDS))
+        }
+        return safeRecords
+    }
+
+    fun setStatus(status: String) {
+        preferences.edit().putString(KEY_STATUS, status.take(MAX_STATUS_LENGTH)).apply()
+    }
+
+    fun status(): String = preferences.getString(KEY_STATUS, "لم يبدأ أي فحص بعد") ?: "لم يبدأ أي فحص بعد"
+
+    fun clear() {
+        preferences.edit().clear().apply()
+    }
+
+    private fun persist(records: List<InspectionRecord>) {
         val json =
             JSONArray().apply {
-                boundedRecords.forEach { record ->
+                records.forEach { record ->
                     put(
                         JSONObject().apply {
                             put("timestamp", record.timestamp)
@@ -31,6 +99,14 @@ class InspectionStore(
                                                 put("clickable", element.clickable)
                                                 put("sectionTitle", element.sectionTitle)
                                                 put("sectionDescription", element.sectionDescription)
+                                                put("nodeId", element.nodeId)
+                                                put("parentId", element.parentId ?: JSONObject.NULL)
+                                                put("boundsInScreen", element.boundsInScreen.toJson())
+                                                put("boundsInParent", element.boundsInParent.toJson())
+                                                put("source", element.source.name)
+                                                put("captureMode", element.captureMode.name)
+                                                put("redacted", element.redacted)
+                                                put("sectionId", element.sectionId ?: JSONObject.NULL)
                                             },
                                         )
                                     }
@@ -43,38 +119,18 @@ class InspectionStore(
         preferences.edit().putString(KEY_HISTORY, json.toString()).apply()
     }
 
-    fun load(): List<InspectionRecord> {
-        val stored = preferences.getString(KEY_HISTORY, "[]") ?: "[]"
-        val json = runCatching { JSONArray(stored) }.getOrElse { JSONArray() }
-        return (0 until json.length()).mapNotNull { index ->
-            val record = json.optJSONObject(index) ?: return@mapNotNull null
-            val elementsJson = record.optJSONArray("elements") ?: JSONArray()
-            val elements =
-                (0 until elementsJson.length()).mapNotNull { elementIndex ->
-                    val element = elementsJson.optJSONObject(elementIndex) ?: return@mapNotNull null
-                    val text =
-                        element.optString("text").takeIf(String::isNotBlank)
-                            ?: return@mapNotNull null
-                    InspectionElement(
-                        text = text,
-                        type = element.optString("type", "unknown"),
-                        clickable = element.optBoolean("clickable", false),
-                        sectionTitle = element.optString("sectionTitle", ""),
-                        sectionDescription = element.optString("sectionDescription", ""),
-                    )
-                }
-            InspectionRecord(record.optLong("timestamp"), elements)
+    private fun ScreenBounds?.toJson(): JSONArray? =
+        this?.let {
+            JSONArray()
+                .put(left)
+                .put(top)
+                .put(right)
+                .put(bottom)
         }
-    }
 
-    fun setStatus(status: String) {
-        preferences.edit().putString(KEY_STATUS, status.take(MAX_STATUS_LENGTH)).apply()
-    }
-
-    fun status(): String = preferences.getString(KEY_STATUS, "لم يبدأ أي فحص بعد") ?: "لم يبدأ أي فحص بعد"
-
-    fun clear() {
-        preferences.edit().clear().apply()
+    private fun JSONArray?.toScreenBounds(): ScreenBounds? {
+        if (this == null || length() != 4) return null
+        return ScreenBounds(optInt(0), optInt(1), optInt(2), optInt(3))
     }
 
     companion object {

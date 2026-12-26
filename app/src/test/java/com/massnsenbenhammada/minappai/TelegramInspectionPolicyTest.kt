@@ -121,6 +121,115 @@ class TelegramInspectionPolicyTest {
     }
 
     @Test
+    fun keepsAdjacentCardIdentityBoundsAndLocalSectionContext() {
+        val firstCard =
+            AccessibilityNodeSnapshot(
+                className = "android.widget.FrameLayout",
+                nodeId = "card-1",
+                children =
+                    listOf(
+                        AccessibilityNodeSnapshot(
+                            className = "android.widget.TextView",
+                            text = "Tâches vidéo",
+                            nodeId = "first-title",
+                            parentId = "card-1",
+                        ),
+                        AccessibilityNodeSnapshot(
+                            className = "android.widget.Button",
+                            text = "OUVRIR",
+                            clickable = true,
+                            nodeId = "first-button",
+                            parentId = "card-1",
+                            boundsInScreen = ScreenBounds(10, 20, 110, 60),
+                        ),
+                    ),
+            )
+        val secondCard =
+            AccessibilityNodeSnapshot(
+                className = "android.widget.FrameLayout",
+                nodeId = "card-2",
+                children =
+                    listOf(
+                        AccessibilityNodeSnapshot(
+                            className = "android.widget.TextView",
+                            text = "Tirages au sort",
+                            nodeId = "second-title",
+                            parentId = "card-2",
+                        ),
+                        AccessibilityNodeSnapshot(
+                            className = "android.widget.Button",
+                            text = "CONCOURS DE PARRAINAGE",
+                            clickable = true,
+                            nodeId = "second-button",
+                            parentId = "card-2",
+                            boundsInScreen = ScreenBounds(10, 120, 210, 170),
+                        ),
+                    ),
+            )
+
+        val result =
+            TelegramInspectionPolicy.extract(
+                TelegramInspectionPolicy.TELEGRAM_PACKAGE,
+                webView(children = listOf(firstCard, secondCard)),
+            )
+
+        val secondButton = result?.single { it.text == "CONCOURS DE PARRAINAGE" }
+        assertEquals("Tirages au sort", secondButton?.sectionTitle)
+        assertEquals("second-button", secondButton?.nodeId)
+        assertEquals("card-2", secondButton?.parentId)
+        assertEquals(null, secondButton?.sectionId)
+        assertEquals(ScreenBounds(10, 120, 210, 170), secondButton?.boundsInScreen)
+    }
+
+    @Test
+    fun resetsSectionLabelsAfterClickableSiblingInFlattenedWebViewTree() {
+        val root =
+            webView(
+                children =
+                    listOf(
+                        node("android.widget.TextView", "Tâches vidéo"),
+                        node("android.widget.TextView", "Regardez des vidéos"),
+                        node("android.widget.Button", "OUVRIR", clickable = true),
+                        node("android.widget.TextView", "Tirages au sort"),
+                        node("android.widget.TextView", "Des tickets pour les tâches"),
+                        node("android.widget.Button", "CONCOURS DE PARRAINAGE", clickable = true),
+                    ),
+            )
+
+        val result = TelegramInspectionPolicy.extract(TelegramInspectionPolicy.TELEGRAM_PACKAGE, root)
+        val secondButton = result?.single { it.text == "CONCOURS DE PARRAINAGE" }
+
+        assertEquals("Tirages au sort", secondButton?.sectionTitle)
+        assertEquals("Des tickets pour les tâches", secondButton?.sectionDescription)
+    }
+
+    @Test
+    fun redactedSiblingNeverBecomesSectionTitle() {
+        val section =
+            node(
+                "android.widget.FrameLayout",
+                children =
+                    listOf(
+                        AccessibilityNodeSnapshot(
+                            className = "android.widget.TextView",
+                            text = "Example_User",
+                        ),
+                        node("android.widget.Button", "Continue", clickable = true),
+                    ),
+            )
+
+        val result =
+            TelegramInspectionPolicy.extract(
+                TelegramInspectionPolicy.TELEGRAM_PACKAGE,
+                webView(children = listOf(section)),
+            )
+
+        val button = result?.single { it.text == "Continue" }
+        assertEquals("", button?.sectionTitle)
+        assertEquals("", button?.sectionDescription)
+    }
+
+    @Test
     fun returnsEmptyListForAnEmptyWebView() {
         assertEquals(
             emptyList<InspectionElement>(),
