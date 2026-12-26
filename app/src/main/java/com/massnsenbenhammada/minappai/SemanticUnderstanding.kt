@@ -93,6 +93,23 @@ data class SemanticInterpretation(
     val actionRisk: ActionRisk = actionRiskFor(intent, risk),
 )
 
+private const val NODE_ID_STRUCTURAL_WEIGHT = 0.15f
+private const val PARENT_ID_STRUCTURAL_WEIGHT = 0.25f
+private const val BOUNDS_STRUCTURAL_WEIGHT = 0.35f
+private const val SECTION_ID_STRUCTURAL_WEIGHT = 0.25f
+
+private fun calculateStructuralConfidence(element: InspectionElement): Float {
+    var score = 0f
+    if (element.nodeId.isNotBlank()) score += NODE_ID_STRUCTURAL_WEIGHT
+    if (!element.parentId.isNullOrBlank()) score += PARENT_ID_STRUCTURAL_WEIGHT
+    val bounds = element.boundsInScreen
+    if (bounds != null && bounds.right > bounds.left && bounds.bottom > bounds.top) {
+        score += BOUNDS_STRUCTURAL_WEIGHT
+    }
+    if (!element.sectionId.isNullOrBlank()) score += SECTION_ID_STRUCTURAL_WEIGHT
+    return score.coerceIn(0f, 1f)
+}
+
 object SemanticUnderstanding {
     private const val UNKNOWN_ROLE_CONFIDENCE = 0.08f
     private const val KNOWN_ROLE_CONFIDENCE = 0.16f
@@ -110,10 +127,6 @@ object SemanticUnderstanding {
     private const val BASE_CONFIDENCE = 0.58f
     private const val MIN_CONFIDENCE = 0.05f
     private const val MAX_CONFIDENCE = 0.95f
-    private const val NODE_ID_STRUCTURAL_WEIGHT = 0.15f
-    private const val PARENT_ID_STRUCTURAL_WEIGHT = 0.25f
-    private const val BOUNDS_STRUCTURAL_WEIGHT = 0.35f
-    private const val SECTION_ID_STRUCTURAL_WEIGHT = 0.25f
 
     private val whitespaceRegex = Regex("""\s+""")
     private val combiningMarksRegex = Regex("""\p{Mn}+""")
@@ -355,18 +368,6 @@ object SemanticUnderstanding {
             marker.split(whitespaceRegex).size.coerceAtMost(MAX_EVIDENCE_WORDS) *
                 WORD_CONFIDENCE_WEIGHT
         return (BASE_CONFIDENCE + wordEvidence).coerceIn(MIN_CONFIDENCE, MAX_CONFIDENCE)
-    }
-
-    private fun calculateStructuralConfidence(element: InspectionElement): Float {
-        var score = 0f
-        if (element.nodeId.isNotBlank()) score += NODE_ID_STRUCTURAL_WEIGHT
-        if (!element.parentId.isNullOrBlank()) score += PARENT_ID_STRUCTURAL_WEIGHT
-        val bounds = element.boundsInScreen
-        if (bounds != null && bounds.right > bounds.left && bounds.bottom > bounds.top) {
-            score += BOUNDS_STRUCTURAL_WEIGHT
-        }
-        if (!element.sectionId.isNullOrBlank()) score += SECTION_ID_STRUCTURAL_WEIGHT
-        return score.coerceIn(0f, 1f)
     }
 
     private fun findIntentMatch(text: String): RuleMatch? {
