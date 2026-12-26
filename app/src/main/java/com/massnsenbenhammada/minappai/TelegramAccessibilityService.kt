@@ -43,11 +43,11 @@ class TelegramAccessibilityService : AccessibilityService() {
     }
 
     private fun scanActiveTelegramWindow() {
-        val traceSession = StructuralTraceScanSession.create()
+        val traceSession = StructuralTraceScanSession.createOrNull()
         try {
             val root = rootInActiveWindow
             if (root == null) {
-                traceSession.record(
+                traceSession?.record(
                     StructuralTraceStage.SNAPSHOT,
                     StructuralTraceOutcome.STOPPED,
                     StructuralTraceReason.NO_ACTIVE_WINDOW,
@@ -61,13 +61,13 @@ class TelegramAccessibilityService : AccessibilityService() {
                 }
             }
         } finally {
-            latestStructuralTraceSnapshot = traceSession.snapshot()
+            latestStructuralTraceSnapshot = traceSession?.snapshot()
         }
     }
 
     private fun inspectRoot(
         root: AccessibilityNodeInfo,
-        traceSession: StructuralTraceScanSession,
+        traceSession: StructuralTraceScanSession?,
     ) {
         val packageName = root.packageName?.toString()
         if (packageName != TelegramInspectionPolicy.TELEGRAM_PACKAGE) {
@@ -103,7 +103,7 @@ class TelegramAccessibilityService : AccessibilityService() {
     private fun inspectWebView(
         packageName: String,
         webView: AccessibilityNodeInfo,
-        traceSession: StructuralTraceScanSession,
+        traceSession: StructuralTraceScanSession?,
     ) {
         val nodeSnapshot = snapshot(webView, 0, intArrayOf(0), null, intArrayOf(0))
         traceSession.record(StructuralTraceStage.SNAPSHOT, StructuralTraceOutcome.OBSERVED)
