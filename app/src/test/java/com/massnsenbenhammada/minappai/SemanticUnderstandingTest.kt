@@ -208,4 +208,61 @@ class SemanticUnderstandingTest {
         assertEquals(SemanticRisk.REVIEW_REQUIRED, conflicting.risk)
         assertTrue(conflicting.evidence.contains("تعارض بين الفعل والسياق"))
     }
+
+    @Test
+    fun descriptiveFinancialLanguageDoesNotBecomeAnActionWithoutClickEvidence() {
+        val descriptions =
+            listOf(
+                "Download the app and withdraw free welcome bonus",
+                "Exchange your points for rewards",
+                "Buy products to earn points",
+            )
+
+        descriptions.forEach { description ->
+            val result =
+                SemanticUnderstanding.interpret(
+                    InspectionElement(description, "android.widget.TextView", false),
+                )
+            assertEquals(description, SemanticIntent.DISPLAY, result.intent)
+            assertEquals(description, SemanticRisk.LOW, result.risk)
+            assertEquals(description, ActionRisk.SAFE_DISPLAY, result.actionRisk)
+        }
+    }
+
+    @Test
+    fun financialIntentOnStandaloneClickableControlsRequiresApproval() {
+        val withdraw =
+            SemanticUnderstanding.interpret(
+                InspectionElement("RETIRER", "android.widget.Button", true),
+            )
+        val purchase =
+            SemanticUnderstanding.interpret(
+                InspectionElement("ACHETER", "android.widget.Button", true),
+            )
+
+        assertEquals(SemanticIntent.TRANSFER, withdraw.intent)
+        assertEquals(SemanticRisk.REVIEW_REQUIRED, withdraw.risk)
+        assertEquals(ActionRisk.CONFIRM_REQUIRED, withdraw.actionRisk)
+        assertEquals(SemanticIntent.PURCHASE, purchase.intent)
+        assertEquals(SemanticRisk.REVIEW_REQUIRED, purchase.risk)
+        assertEquals(ActionRisk.CONFIRM_REQUIRED, purchase.actionRisk)
+    }
+
+    @Test
+    fun clickableCompositeContainerDoesNotTurnItsTextDescendantIntoAnAction() {
+        val containerLabel =
+            SemanticUnderstanding.interpret(
+                InspectionElement("ÉCHANGER", "android.widget.TextView", false, parentId = "card-1"),
+            )
+        val standaloneButton =
+            SemanticUnderstanding.interpret(
+                InspectionElement("ÉCHANGER", "android.widget.Button", true, parentId = "screen-1"),
+            )
+
+        assertEquals(SemanticIntent.DISPLAY, containerLabel.intent)
+        assertEquals(ActionRisk.SAFE_DISPLAY, containerLabel.actionRisk)
+        assertEquals(SemanticIntent.TRANSFER, standaloneButton.intent)
+        assertEquals(ActionRisk.CONFIRM_REQUIRED, standaloneButton.actionRisk)
+    }
+
 }
