@@ -1,10 +1,12 @@
 package com.massnsenbenhammada.minappai
 
+import android.view.accessibility.AccessibilityNodeInfo
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
+import org.robolectric.Robolectric
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.RuntimeEnvironment
 import org.robolectric.annotation.Config
@@ -93,6 +95,145 @@ class TelegramAccessibilityServiceTraceIntegrationTest {
                 ?.reason,
         )
     }
+
+    @Test
+    fun serviceRecordsTelegramRejectionWithoutChangingStatusOrHistory() {
+        val controller = Robolectric.buildService(TelegramAccessibilityService::class.java).create()
+        val service = controller.get()
+        val root = nodeInfo("com.example.other", "android.widget.FrameLayout")
+
+        try {
+            invokeInspectRoot(service, root, null)
+            val withoutTrace = currentStoreResult()
+
+            store.clear()
+            val trace = StructuralTraceScanSession.createOrNull() ?: error("Trace session unavailable")
+            invokeInspectRoot(service, root, trace)
+            val withTrace = currentStoreResult()
+
+            assertEquals(withoutTrace, withTrace)
+            assertEquals(
+                StructuralTraceReason.TELEGRAM_REQUIRED,
+                trace.snapshot()?.events?.singleOrNull()?.reason,
+            )
+        } finally {
+            AccessibilityNodeTraversal.recycleNode(root)
+            controller.destroy()
+        }
+    }
+
+    @Test
+    fun serviceRecordsMissingWebViewWithoutChangingStatusOrHistory() {
+        val controller = Robolectric.buildService(TelegramAccessibilityService::class.java).create()
+        val service = controller.get()
+        val root = nodeInfo(
+            TelegramInspectionPolicy.TELEGRAM_PACKAGE,
+            "android.widget.FrameLayout",
+        )
+
+        try {
+            invokeInspectRoot(service, root, null)
+            val withoutTrace = currentStoreResult()
+
+            store.clear()
+            val trace = StructuralTraceScanSession.createOrNull() ?: error("Trace session unavailable")
+            invokeInspectRoot(service, root, trace)
+            val withTrace = currentStoreResult()
+
+            assertEquals(withoutTrace, withTrace)
+            assertEquals(
+                StructuralTraceReason.WEBVIEW_NOT_FOUND,
+                trace.snapshot()?.events?.singleOrNull()?.reason,
+            )
+        } finally {
+            AccessibilityNodeTraversal.recycleNode(root)
+            controller.destroy()
+        }
+    }
+
+    @Test
+    fun serviceStoresOnlyAnInMemorySnapshotAfterAnEmptyWebViewScan() {
+        val controller = Robolectric.buildService(TelegramAccessibilityService::class.java).create()
+        val service = controller.get()
+        val webView = nodeInfo(
+            TelegramInspectionPolicy.TELEGRAM_PACKAGE,
+            "android.webkit.WebView",
+        )
+
+        try {
+            val withoutTrace = runServiceWebView(service, webView, null)
+            store.clear()
+            val trace = StructuralTraceScanSession.createOrNull() ?: error("Trace session unavailable")
+            val withTrace = runServiceWebView(service, webView, trace)
+
+            assertEquals(withoutTrace, withTrace)
+            assertEquals(1, withTrace.elements.size)
+            assertTrue(withTrace.elements.single().isEmpty())
+            assertEquals(
+                listOf(
+                    StructuralTraceStage.SNAPSHOT,
+                    StructuralTraceStage.REDACTION,
+                    StructuralTraceStage.COLLECT,
+                    StructuralTraceStage.EXTRACT,
+                    StructuralTraceStage.INSPECTION_LOG,
+                ),
+                trace.snapshot()?.events?.map(StructuralTraceEvent::stage),
+            )
+        } finally {
+            AccessibilityNodeTraversal.recycleNode(webView)
+            controller.destroy()
+        }
+    }
+
+    private fun invokeInspectRoot(
+        service: TelegramAccessibilityService,
+        root: AccessibilityNodeInfo,
+        trace: StructuralTraceScanSession?,
+    ) {
+        service.javaClass
+            .getDeclaredMethod(
+                "inspectRoot",
+                AccessibilityNodeInfo::class.java,
+                StructuralTraceScanSession::class.java,
+            ).apply {
+                isAccessible = true
+            }.invoke(service, root, trace)
+    }
+
+    private fun runServiceWebView(
+        service: TelegramAccessibilityService,
+        webView: AccessibilityNodeInfo,
+        trace: StructuralTraceScanSession?,
+    ): StoreResult {
+        service.javaClass
+            .getDeclaredMethod(
+                "inspectWebView",
+                String::class.java,
+                AccessibilityNodeInfo::class.java,
+                StructuralTraceScanSession::class.java,
+            ).apply {
+                isAccessible = true
+            }.invoke(service, TelegramInspectionPolicy.TELEGRAM_PACKAGE, webView, trace)
+
+        return currentStoreResult()
+    }
+
+    private fun nodeInfo(packageName: String, className: String): AccessibilityNodeInfo =
+        AccessibilityNodeInfo.obtain().apply {
+            setPackageName(packageName)
+            setClassName(className)
+        }
+
+    private fun currentStoreResult(): StoreResult =
+        StoreResult(
+            elements = store.load().map(InspectionRecord::elements),
+            status = store.status(),
+        )
+
+    private data class StoreResult(
+        val elements: List<List<InspectionElement>>,
+        val status: String,
+    )
 
     @Test
     fun traceDoesNotChangeSuccessfulEmptyWebViewResult() {
