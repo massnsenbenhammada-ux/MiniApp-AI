@@ -511,29 +511,31 @@ object SemanticUnderstanding {
             .replace(whitespaceRegex, " ")
             .trim()
 
-    private fun containsPhrase(
-        text: String,
-        phrase: String,
-    ): Boolean {
-        if (text.isBlank() || phrase.isBlank()) return false
-        val pattern = Regex("""(^|[^\p{L}\p{N}])${Regex.escape(phrase)}([^\p{L}\p{N}]|$)""")
-        return pattern.containsMatchIn(text)
-    }
-
-    private fun classifyRole(
-        type: String,
-        clickable: Boolean,
-    ): SemanticRole =
-        when {
-            type.contains("edittext") || type.contains("textfield") -> SemanticRole.INPUT
-            type.contains("checkbox") ||
-                type.contains("switch") ||
-                type.contains("radiobutton") -> SemanticRole.CHECKABLE
-            type.contains("button") -> SemanticRole.BUTTON
-            clickable && (type.contains("textview") || type.contains("link")) ->
-                SemanticRole.LINK
-            clickable -> SemanticRole.BUTTON
-            type.contains("textview") || type.contains("text") -> SemanticRole.TEXT
-            else -> SemanticRole.UNKNOWN
-        }
 }
+
+
+private fun containsPhrase(
+    text: String,
+    phrase: String,
+): Boolean {
+    if (text.isBlank() || phrase.isBlank()) return false
+    val pattern = Regex("""(^|[^\p{L}\p{N}])${Regex.escape(phrase)}([^\p{L}\p{N}]|$)""")
+    return pattern.containsMatchIn(text)
+}
+
+private fun classifyRole(
+    type: String,
+    clickable: Boolean,
+): SemanticRole =
+    when {
+        type.contains("edittext") || type.contains("textfield") -> SemanticRole.INPUT
+        type.contains("checkbox") ||
+            type.contains("switch") ||
+            type.contains("radiobutton") -> SemanticRole.CHECKABLE
+        type.contains("button") -> SemanticRole.BUTTON
+        clickable && (type.contains("textview") || type.contains("link")) ->
+            SemanticRole.LINK
+        clickable -> SemanticRole.BUTTON
+        type.contains("textview") || type.contains("text") -> SemanticRole.TEXT
+        else -> SemanticRole.UNKNOWN
+    }
