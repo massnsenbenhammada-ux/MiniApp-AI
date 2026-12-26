@@ -5,8 +5,8 @@ import android.app.Activity
 import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.Context
-import android.content.pm.PackageManager
 import android.content.Intent
+import android.content.pm.PackageManager
 import android.os.Build
 import android.os.Bundle
 import android.provider.Settings
@@ -15,7 +15,6 @@ import android.view.WindowInsets
 import android.view.WindowInsetsController
 import android.widget.TextView
 import android.widget.Toast
-import com.massnsenbenhammada.minappai.core.FoundationStatus
 import java.util.concurrent.Executors
 
 class MainActivity : Activity() {
