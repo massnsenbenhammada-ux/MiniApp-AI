@@ -10,7 +10,9 @@ import org.junit.Test
 class StructuralTraceScanSessionTest {
     @Test
     fun recordsOnlyBoundedEnumMetadataForOneScan() {
-        val session = StructuralTraceScanSession.createOrNull(startedAtEpochMs = 123L) ?: error("Trace session unavailable")
+        val session =
+            StructuralTraceScanSession.createOrNull(startedAtEpochMs = 123L)
+                ?: error("Trace session unavailable")
 
         session.record(StructuralTraceStage.WEBVIEW, StructuralTraceOutcome.MATCHED)
         session.record(
@@ -32,7 +34,9 @@ class StructuralTraceScanSessionTest {
 
     @Test
     fun rejectionReasonsRemainDistinctAndContainNoUiContent() {
-        val session = StructuralTraceScanSession.createOrNull(startedAtEpochMs = 456L) ?: error("Trace session unavailable")
+        val session =
+            StructuralTraceScanSession.createOrNull(startedAtEpochMs = 456L)
+                ?: error("Trace session unavailable")
 
         session.record(
             StructuralTraceStage.WEBVIEW,
@@ -66,8 +70,12 @@ class StructuralTraceScanSessionTest {
 
     @Test
     fun eachSessionHasAnIndependentRecorderAndSnapshot() {
-        val first = StructuralTraceScanSession.createOrNull(startedAtEpochMs = 789L) ?: error("Trace session unavailable")
-        val second = StructuralTraceScanSession.createOrNull(startedAtEpochMs = 789L) ?: error("Trace session unavailable")
+        val first =
+            StructuralTraceScanSession.createOrNull(startedAtEpochMs = 789L)
+                ?: error("Trace session unavailable")
+        val second =
+            StructuralTraceScanSession.createOrNull(startedAtEpochMs = 789L)
+                ?: error("Trace session unavailable")
 
         first.record(StructuralTraceStage.SNAPSHOT, StructuralTraceOutcome.OBSERVED)
 
