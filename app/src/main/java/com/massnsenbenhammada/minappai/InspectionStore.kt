@@ -129,8 +129,13 @@ class InspectionStore(
         }
 
     private fun JSONArray?.toScreenBounds(): ScreenBounds? {
-        if (this == null || length() != 4) return null
-        return ScreenBounds(optInt(0), optInt(1), optInt(2), optInt(3))
+        if (this == null || length() != BOUNDS_VALUE_COUNT) return null
+        return ScreenBounds(
+            optInt(BOUNDS_LEFT_INDEX),
+            optInt(BOUNDS_TOP_INDEX),
+            optInt(BOUNDS_RIGHT_INDEX),
+            optInt(BOUNDS_BOTTOM_INDEX),
+        )
     }
 
     companion object {
@@ -139,5 +144,10 @@ class InspectionStore(
         private const val KEY_STATUS = "status"
         const val MAX_RECORDS = 20
         private const val MAX_STATUS_LENGTH = 160
+        private const val BOUNDS_VALUE_COUNT = 4
+        private const val BOUNDS_LEFT_INDEX = 0
+        private const val BOUNDS_TOP_INDEX = 1
+        private const val BOUNDS_RIGHT_INDEX = 2
+        private const val BOUNDS_BOTTOM_INDEX = 3
     }
 }
