@@ -158,3 +158,20 @@ The current Phase 2 status and its existing acceptance evidence are unchanged by
 - Manual Android 15 / Infinix HOT 60i validation remains pending, especially actual bounds and redaction behavior from Telegram Accessibility nodes.
 - Confirm that no raw personal identifiers or financial values remain in persisted JSON.
 - Phase 2A remains incomplete and unapproved until CI and required validation evidence are reviewed by the user.
+
+
+## Phase 2A — Golden Fixtures and financial-intent guard (in progress)
+
+**Status:** Implementation started on `feature/phase2a-golden-fixtures`, based on PR #7 head `0849858c537480e7783b0893845857b06d238866`. This branch is stacked on PR #7; it does not change `main`, PR #7, or PR #8.
+
+**Implemented in this increment (CI pending):**
+- Require direct interaction evidence on the element itself before interpreting confirmation-required intents (including purchase and transfer/withdrawal). A clickable composite container does not pass that evidence check for a non-clickable text descendant.
+- A non-clickable descriptive TextView containing words such as `withdraw`, `exchange`, or `buy` remains display-only.
+- Add five independent synthetic screen fixtures: main list, daily tasks, exchange, wallet, and event.
+- Add regression tests for financial descriptions, standalone clickable `RETIRER`/`ACHETER` controls, composite-card `ÉCHANGER` text versus a standalone `ÉCHANGER` button, and progress/reward/badge labels.
+
+**Remaining acceptance evidence:**
+- Run all required CI jobs on the exact final head and inspect failures/logs.
+- Review the final diff for correctness and unintended changes.
+- Device validation on Android 15 / Infinix HOT 60i remains pending; synthetic fixtures are not evidence of live Telegram behavior.
+- Keep PR #7 and PR #8 Draft/open/unmerged. Do not start Phase 2B or mark Phase 2A complete.

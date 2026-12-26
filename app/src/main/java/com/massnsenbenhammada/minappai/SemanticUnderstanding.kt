@@ -171,6 +171,10 @@ object SemanticUnderstanding {
                     "send money",
                     "transférer",
                     "transferer",
+                    "échanger",
+                    "echanger",
+                    "échange",
+                    "echange",
                     "retirer",
                     "retrait",
                     "تحويل",
@@ -340,7 +344,8 @@ object SemanticUnderstanding {
     fun interpret(element: InspectionElement): SemanticInterpretation {
         val normalizedText = normalize(element.text)
         val role = classifyRole(element.type.lowercase(Locale.ROOT), element.clickable)
-        val match = findIntentMatch(normalizedText)
+        val hasDirectInteractiveEvidence = hasDirectInteractiveEvidence(element, role)
+        val match = findIntentMatch(normalizedText, hasDirectInteractiveEvidence)
         val intent = resolveIntent(match, normalizedText, element, role)
         val contextText = normalize(element.sectionTitle + " " + element.sectionDescription)
         val context = analyzeContext(contextText, intent)
@@ -370,14 +375,27 @@ object SemanticUnderstanding {
         return (BASE_CONFIDENCE + wordEvidence).coerceIn(MIN_CONFIDENCE, MAX_CONFIDENCE)
     }
 
-    private fun findIntentMatch(text: String): RuleMatch? {
+    private fun findIntentMatch(
+        text: String,
+        hasDirectInteractiveEvidence: Boolean,
+    ): RuleMatch? {
         for (rule in normalizedIntentRules) {
+            if (rule.intent in confirmationRequiredIntents && !hasDirectInteractiveEvidence) continue
             val marker = rule.markers.firstOrNull { containsPhrase(text, it) }
             if (marker != null) {
                 return RuleMatch(rule.intent, rule.risk, marker)
             }
         }
         return null
+    }
+
+    private fun hasDirectInteractiveEvidence(
+        element: InspectionElement,
+        role: SemanticRole,
+    ): Boolean {
+        if (!element.clickable || role !in setOf(SemanticRole.BUTTON, SemanticRole.LINK)) return false
+        val type = element.type.lowercase(Locale.ROOT)
+        return type.contains("button") || type.contains("textview") || type.contains("link")
     }
 
     private fun resolveIntent(
@@ -388,7 +406,7 @@ object SemanticUnderstanding {
     ): SemanticIntent =
         match?.intent ?: when {
             normalizedText.isBlank() -> SemanticIntent.UNKNOWN
-            element.clickable || role == SemanticRole.BUTTON || role == SemanticRole.LINK ->
+            element.clickable && role in setOf(SemanticRole.BUTTON, SemanticRole.LINK) ->
                 SemanticIntent.UNKNOWN
             else -> SemanticIntent.DISPLAY
         }
@@ -496,30 +514,30 @@ object SemanticUnderstanding {
             .replace(arabicDiacriticsRegex, "")
             .replace(whitespaceRegex, " ")
             .trim()
-
-    private fun containsPhrase(
-        text: String,
-        phrase: String,
-    ): Boolean {
-        if (text.isBlank() || phrase.isBlank()) return false
-        val pattern = Regex("""(^|[^\p{L}\p{N}])${Regex.escape(phrase)}([^\p{L}\p{N}]|$)""")
-        return pattern.containsMatchIn(text)
-    }
-
-    private fun classifyRole(
-        type: String,
-        clickable: Boolean,
-    ): SemanticRole =
-        when {
-            type.contains("edittext") || type.contains("textfield") -> SemanticRole.INPUT
-            type.contains("checkbox") ||
-                type.contains("switch") ||
-                type.contains("radiobutton") -> SemanticRole.CHECKABLE
-            type.contains("button") -> SemanticRole.BUTTON
-            clickable && (type.contains("textview") || type.contains("link")) ->
-                SemanticRole.LINK
-            clickable -> SemanticRole.BUTTON
-            type.contains("textview") || type.contains("text") -> SemanticRole.TEXT
-            else -> SemanticRole.UNKNOWN
-        }
 }
+
+private fun containsPhrase(
+    text: String,
+    phrase: String,
+): Boolean {
+    if (text.isBlank() || phrase.isBlank()) return false
+    val pattern = Regex("""(^|[^\p{L}\p{N}])${Regex.escape(phrase)}([^\p{L}\p{N}]|$)""")
+    return pattern.containsMatchIn(text)
+}
+
+private fun classifyRole(
+    type: String,
+    clickable: Boolean,
+): SemanticRole =
+    when {
+        type.contains("edittext") || type.contains("textfield") -> SemanticRole.INPUT
+        type.contains("checkbox") ||
+            type.contains("switch") ||
+            type.contains("radiobutton") -> SemanticRole.CHECKABLE
+        type.contains("button") -> SemanticRole.BUTTON
+        clickable && (type.contains("textview") || type.contains("link")) ->
+            SemanticRole.LINK
+        clickable -> SemanticRole.BUTTON
+        type.contains("textview") || type.contains("text") -> SemanticRole.TEXT
+        else -> SemanticRole.UNKNOWN
+    }
