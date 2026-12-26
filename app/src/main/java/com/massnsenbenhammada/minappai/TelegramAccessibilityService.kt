@@ -197,8 +197,6 @@ class TelegramAccessibilityService : AccessibilityService() {
         val redacted: Boolean,
     )
 
-    private fun Rect.toScreenBounds(): ScreenBounds = ScreenBounds(left, top, right, bottom)
-
     companion object {
         private const val SCAN_REQUEST_DELAY_MILLIS = 450L
         private const val NO_ACTIVE_WINDOW_STATUS = "لم يتم الفحص: لا توجد نافذة نشطة قابلة للقراءة."
@@ -219,3 +217,5 @@ class TelegramAccessibilityService : AccessibilityService() {
         }
     }
 }
+
+private fun Rect.toScreenBounds(): ScreenBounds = ScreenBounds(left, top, right, bottom)
