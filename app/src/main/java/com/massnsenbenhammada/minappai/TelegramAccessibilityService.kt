@@ -10,6 +10,9 @@ import android.view.accessibility.AccessibilityNodeInfo
 class TelegramAccessibilityService : AccessibilityService() {
     private val mainHandler = Handler(Looper.getMainLooper())
 
+    @Volatile
+    private var latestStructuralTraceSnapshot: StructuralTraceSnapshot? = null
+
     override fun onServiceConnected() {
         super.onServiceConnected()
         activeService = this
@@ -34,33 +37,61 @@ class TelegramAccessibilityService : AccessibilityService() {
 
     override fun onDestroy() {
         if (activeService === this) activeService = null
+        latestStructuralTraceSnapshot = null
         super.onDestroy()
     }
 
     private fun scanActiveTelegramWindow() {
-        val root = rootInActiveWindow
-        if (root == null) {
-            InspectionStore(this).setStatus(NO_ACTIVE_WINDOW_STATUS)
-        } else {
-            try {
-                inspectRoot(root)
-            } finally {
-                AccessibilityNodeTraversal.recycleNode(root)
+        val traceSession = StructuralTraceScanSession.create()
+        try {
+            val root = rootInActiveWindow
+            if (root == null) {
+                traceSession.record(
+                    StructuralTraceStage.SNAPSHOT,
+                    StructuralTraceOutcome.STOPPED,
+                    StructuralTraceReason.NO_ACTIVE_WINDOW,
+                )
+                InspectionStore(this).setStatus(NO_ACTIVE_WINDOW_STATUS)
+            } else {
+                try {
+                    inspectRoot(root, traceSession)
+                } finally {
+                    AccessibilityNodeTraversal.recycleNode(root)
+                }
             }
+        } finally {
+            latestStructuralTraceSnapshot = traceSession.snapshot()
         }
     }
 
-    private fun inspectRoot(root: AccessibilityNodeInfo) {
+    private fun inspectRoot(
+        root: AccessibilityNodeInfo,
+        traceSession: StructuralTraceScanSession,
+    ) {
         val packageName = root.packageName?.toString()
         if (packageName != TelegramInspectionPolicy.TELEGRAM_PACKAGE) {
+            traceSession.record(
+                StructuralTraceStage.WEBVIEW,
+                StructuralTraceOutcome.UNMATCHED,
+                StructuralTraceReason.TELEGRAM_REQUIRED,
+            )
             InspectionStore(this).setStatus(TELEGRAM_REQUIRED_STATUS)
         } else {
             val webView = AccessibilityNodeTraversal.findWebView(root)
             if (webView == null) {
+                traceSession.record(
+                    StructuralTraceStage.WEBVIEW,
+                    StructuralTraceOutcome.UNMATCHED,
+                    StructuralTraceReason.WEBVIEW_NOT_FOUND,
+                )
                 InspectionStore(this).setStatus(MINI_APP_REQUIRED_STATUS)
             } else {
+                traceSession.record(
+                    StructuralTraceStage.WEBVIEW,
+                    StructuralTraceOutcome.MATCHED,
+                )
                 try {
-                    inspectWebView(packageName, webView)
+                    inspectWebView(packageName, webView, traceSession)
                 } finally {
                     AccessibilityNodeTraversal.recycleNode(webView)
                 }
@@ -71,16 +102,27 @@ class TelegramAccessibilityService : AccessibilityService() {
     private fun inspectWebView(
         packageName: String,
         webView: AccessibilityNodeInfo,
+        traceSession: StructuralTraceScanSession,
     ) {
         val nodeSnapshot = snapshot(webView, 0, intArrayOf(0), null, intArrayOf(0))
+        traceSession.record(StructuralTraceStage.SNAPSHOT, StructuralTraceOutcome.OBSERVED)
+        traceSession.record(StructuralTraceStage.COLLECT, StructuralTraceOutcome.OBSERVED)
         val elements = TelegramInspectionPolicy.extract(packageName, nodeSnapshot)
         if (elements == null) {
+            traceSession.record(
+                StructuralTraceStage.EXTRACT,
+                StructuralTraceOutcome.UNMATCHED,
+                StructuralTraceReason.EXTRACTION_FAILED,
+            )
             InspectionStore(this).setStatus("لم يتم الفحص: تعذر التحقق من نافذة Mini App.")
         } else {
+            traceSession.record(StructuralTraceStage.EXTRACT, StructuralTraceOutcome.MATCHED)
             val captured = UIStateSnapshot(System.currentTimeMillis(), packageName, elements)
             val safeSnapshot = RedactionGate.redactSnapshot(captured)
+            traceSession.record(StructuralTraceStage.REDACTION, StructuralTraceOutcome.OBSERVED)
             InspectionStore(this).append(safeSnapshot.nodes)
             InspectionStore(this).setStatus("اكتمل الفحص: " + safeSnapshot.nodes.size + " عنصر.")
+            traceSession.record(StructuralTraceStage.INSPECTION_LOG, StructuralTraceOutcome.KEPT)
         }
     }
 
