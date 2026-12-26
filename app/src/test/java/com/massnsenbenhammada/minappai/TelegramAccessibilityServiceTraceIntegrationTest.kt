@@ -47,9 +47,9 @@ class TelegramAccessibilityServiceTraceIntegrationTest {
             listOf(
                 StructuralTraceStage.WEBVIEW,
                 StructuralTraceStage.SNAPSHOT,
+                StructuralTraceStage.REDACTION,
                 StructuralTraceStage.COLLECT,
                 StructuralTraceStage.EXTRACT,
-                StructuralTraceStage.REDACTION,
                 StructuralTraceStage.INSPECTION_LOG,
             ),
             withTrace.traceSnapshot?.events?.map(StructuralTraceEvent::stage),
