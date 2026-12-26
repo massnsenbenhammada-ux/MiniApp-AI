@@ -334,18 +334,27 @@ object SemanticUnderstanding {
         val language = match?.marker?.let(::detectLanguage) ?: detectLanguage(normalizedText)
 
         val semanticRisk = match?.risk ?: SemanticRisk.LOW
-        val lexicalConfidence = calculateConfidence(match?.marker, role, element, context)
+        val legacyConfidence = calculateConfidence(match?.marker, role, element, context)
+        val lexicalConfidence = calculateLexicalConfidence(match?.marker)
         return SemanticInterpretation(
             role = role,
             intent = intent,
             risk = semanticRisk,
-            confidence = lexicalConfidence,
+            confidence = legacyConfidence,
             evidence = buildEvidence(match?.marker, role, element, context),
             language = language,
             lexicalConfidence = lexicalConfidence,
             structuralConfidence = calculateStructuralConfidence(element),
             actionRisk = actionRiskFor(intent, semanticRisk),
         )
+    }
+
+    private fun calculateLexicalConfidence(marker: String?): Float {
+        if (marker == null) return 0f
+        val wordEvidence =
+            marker.split(whitespaceRegex).size.coerceAtMost(MAX_EVIDENCE_WORDS) *
+                WORD_CONFIDENCE_WEIGHT
+        return (BASE_CONFIDENCE + wordEvidence).coerceIn(MIN_CONFIDENCE, MAX_CONFIDENCE)
     }
 
     private fun calculateStructuralConfidence(element: InspectionElement): Float {
