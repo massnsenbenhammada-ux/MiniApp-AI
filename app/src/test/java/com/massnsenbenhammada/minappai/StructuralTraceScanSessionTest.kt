@@ -10,7 +10,7 @@ import org.junit.Test
 class StructuralTraceScanSessionTest {
     @Test
     fun recordsOnlyBoundedEnumMetadataForOneScan() {
-        val session = StructuralTraceScanSession.create(startedAtEpochMs = 123L)
+        val session = StructuralTraceScanSession.createOrNull()!!(startedAtEpochMs = 123L)
 
         session.record(StructuralTraceStage.WEBVIEW, StructuralTraceOutcome.MATCHED)
         session.record(
@@ -32,7 +32,7 @@ class StructuralTraceScanSessionTest {
 
     @Test
     fun rejectionReasonsRemainDistinctAndContainNoUiContent() {
-        val session = StructuralTraceScanSession.create(startedAtEpochMs = 456L)
+        val session = StructuralTraceScanSession.createOrNull()!!(startedAtEpochMs = 456L)
 
         session.record(
             StructuralTraceStage.WEBVIEW,
@@ -66,8 +66,8 @@ class StructuralTraceScanSessionTest {
 
     @Test
     fun eachSessionHasAnIndependentRecorderAndSnapshot() {
-        val first = StructuralTraceScanSession.create(startedAtEpochMs = 789L)
-        val second = StructuralTraceScanSession.create(startedAtEpochMs = 789L)
+        val first = StructuralTraceScanSession.createOrNull()!!(startedAtEpochMs = 789L)
+        val second = StructuralTraceScanSession.createOrNull()!!(startedAtEpochMs = 789L)
 
         first.record(StructuralTraceStage.SNAPSHOT, StructuralTraceOutcome.OBSERVED)
 
