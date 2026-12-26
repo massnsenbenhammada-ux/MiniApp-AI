@@ -335,16 +335,17 @@ class TelegramAccessibilityServiceTraceIntegrationTest {
 
         try {
             val snapshotMethod =
-                service.javaClass.getDeclaredMethod(
-                    "snapshot",
-                    AccessibilityNodeInfo::class.java,
-                    Int::class.javaPrimitiveType,
-                    IntArray::class.java,
-                    String::class.java,
-                    IntArray::class.java,
-                ).apply {
-                    isAccessible = true
-                }
+                service.javaClass
+                    .getDeclaredMethod(
+                        "snapshot",
+                        AccessibilityNodeInfo::class.java,
+                        Int::class.javaPrimitiveType,
+                        IntArray::class.java,
+                        String::class.java,
+                        IntArray::class.java,
+                    ).apply {
+                        isAccessible = true
+                    }
             val snapshot =
                 snapshotMethod.invoke(
                     service,
@@ -355,6 +356,7 @@ class TelegramAccessibilityServiceTraceIntegrationTest {
                     intArrayOf(0),
                 ) as? AccessibilityNodeSnapshot
             val snapshotNodes = mutableListOf<String>()
+
             fun collectSnapshotNodes(node: AccessibilityNodeSnapshot) {
                 snapshotNodes += "${node.className}:${node.text.orEmpty()}"
                 node.children.forEach(::collectSnapshotNodes)
