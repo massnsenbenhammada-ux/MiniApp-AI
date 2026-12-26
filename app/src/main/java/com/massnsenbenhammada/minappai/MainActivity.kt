@@ -2,24 +2,33 @@ package com.massnsenbenhammada.minappai
 
 import android.Manifest
 import android.app.Activity
+import android.content.ClipData
+import android.content.ClipboardManager
+import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.os.Build
 import android.os.Bundle
 import android.provider.Settings
 import android.view.View
+import android.view.ViewGroup
 import android.view.WindowInsets
 import android.view.WindowInsetsController
 import android.widget.Button
 import android.widget.LinearLayout
+import android.widget.ScrollView
 import android.widget.TextView
+import android.widget.Toast
 import com.massnsenbenhammada.minappai.core.FoundationStatus
 import java.text.DateFormat
 import java.util.Date
+import java.util.concurrent.Executors
 
 class MainActivity : Activity() {
     private lateinit var statusView: TextView
     private lateinit var historyView: TextView
+    private val historyExecutor = Executors.newSingleThreadExecutor()
+    private var historyRequestId = 0
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -59,26 +68,45 @@ class MainActivity : Activity() {
         content.addView(
             Button(this).apply {
                 text = "مسح سجل الفحص"
-                setOnClickListener {
-                    InspectionStore(this@MainActivity).clear()
-                    statusView.text = "تم مسح السجل المحلي."
-                    refreshHistory()
-                }
+                setOnClickListener { clearHistory() }
+            },
+        )
+        content.addView(
+            Button(this).apply {
+                text = COPY_ALL_RESULTS_LABEL
+                setOnClickListener { copyAllResults() }
             },
         )
         content.addView(historyView)
-        setContentView(content)
 
-        requestNotificationPermission()
+        val scrollView =
+            ScrollView(this).apply {
+                isFillViewport = true
+                clipToPadding = false
+                addView(
+                    content,
+                    ViewGroup.LayoutParams(
+                        ViewGroup.LayoutParams.MATCH_PARENT,
+                        ViewGroup.LayoutParams.WRAP_CONTENT,
+                    ),
+                )
+            }
+        setContentView(scrollView)
+
         configureStatusBar()
-        applySystemBarInsets(content)
-        refreshHistory()
+        applySystemBarInsets(scrollView)
     }
 
     override fun onResume() {
         super.onResume()
         if (::historyView.isInitialized) refreshHistory()
         if (hasNotificationPermission()) InspectionNotification.show(this)
+    }
+
+    override fun onDestroy() {
+        historyRequestId += 1
+        historyExecutor.shutdownNow()
+        super.onDestroy()
     }
 
     override fun onRequestPermissionsResult(
@@ -114,26 +142,71 @@ class MainActivity : Activity() {
             PackageManager.PERMISSION_GRANTED
 
     private fun refreshHistory() {
-        val store = InspectionStore(this)
-        val records = store.load().takeLast(HISTORY_RECORDS_TO_SHOW)
-        val history =
-            if (records.isEmpty()) {
-                "لا يوجد سجل فحص محلي."
-            } else {
-                records.joinToString("\n\n") { record ->
-                    val timestamp = DateFormat.getDateTimeInstance().format(Date(record.timestamp))
-                    val elements =
-                        record.elements.take(HISTORY_ELEMENTS_TO_SHOW).joinToString("\n") { element ->
-                            val meaning = SemanticUnderstanding.interpret(element)
-                            meaning.role.label +
-                                " | " + meaning.intent.label +
-                                " | " + meaning.risk.label +
-                                " | الثقة: " + (meaning.confidence * 100).toInt() + "% | " + element.text
-                        }
-                    timestamp + "\n" + if (elements.isBlank()) "لم يُستخرج نص ظاهر." else elements
+        val requestId = ++historyRequestId
+        historyView.text = HISTORY_LOADING_MESSAGE
+        historyExecutor.execute {
+            val store = InspectionStore(applicationContext)
+            val records = store.load().takeLast(HISTORY_RECORDS_TO_SHOW)
+            val history = formatHistory(records, HISTORY_ELEMENTS_TO_SHOW)
+            val status = store.status()
+            runOnUiThread {
+                if (!isFinishing && !isDestroyed && requestId == historyRequestId) {
+                    historyView.text = status + "\n\n" + history
                 }
             }
-        historyView.text = store.status() + "\n\n" + history
+        }
+    }
+
+    private fun clearHistory() {
+        historyExecutor.execute {
+            InspectionStore(applicationContext).clear()
+            runOnUiThread {
+                if (!isFinishing && !isDestroyed) {
+                    statusView.text = "تم مسح السجل المحلي."
+                    refreshHistory()
+                }
+            }
+        }
+    }
+
+    private fun copyAllResults() {
+        historyExecutor.execute {
+            val records = InspectionStore(applicationContext).load()
+            val allResults = formatHistory(records, null)
+            runOnUiThread {
+                if (!isFinishing && !isDestroyed) {
+                    if (records.isEmpty()) {
+                        Toast.makeText(this, NO_RESULTS_TO_COPY_MESSAGE, Toast.LENGTH_SHORT).show()
+                    } else {
+                        val clipboard = getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
+                        clipboard.setPrimaryClip(ClipData.newPlainText(CLIPBOARD_LABEL, allResults))
+                        Toast.makeText(this, COPY_SUCCESS_MESSAGE, Toast.LENGTH_SHORT).show()
+                    }
+                }
+            }
+        }
+    }
+
+    private fun formatHistory(
+        records: List<InspectionRecord>,
+        maxElementsPerRecord: Int?,
+    ): String {
+        if (records.isEmpty()) return NO_HISTORY_MESSAGE
+
+        return records.joinToString("\n\n") { record ->
+            val timestamp = DateFormat.getDateTimeInstance().format(Date(record.timestamp))
+            val visibleElements =
+                maxElementsPerRecord?.let(record.elements::take) ?: record.elements
+            val elements =
+                visibleElements.joinToString("\n") { element ->
+                    val meaning = SemanticUnderstanding.interpret(element)
+                    meaning.role.label +
+                        " | " + meaning.intent.label +
+                        " | " + meaning.risk.label +
+                        " | الثقة: " + (meaning.confidence * 100).toInt() + "% | " + element.text
+                }
+            timestamp + "\n" + if (elements.isBlank()) NO_VISIBLE_TEXT_MESSAGE else elements
+        }
     }
 
     private fun configureStatusBar() {
@@ -181,5 +254,12 @@ class MainActivity : Activity() {
         private const val HISTORY_TEXT_SIZE_SP = 14f
         private const val HISTORY_RECORDS_TO_SHOW = 3
         private const val HISTORY_ELEMENTS_TO_SHOW = 40
+        private const val COPY_ALL_RESULTS_LABEL = "نسخ جميع النتائج"
+        private const val CLIPBOARD_LABEL = "MiniApp AI inspection results"
+        private const val HISTORY_LOADING_MESSAGE = "جارٍ تحميل سجل الفحص..."
+        private const val NO_HISTORY_MESSAGE = "لا يوجد سجل فحص محلي."
+        private const val NO_VISIBLE_TEXT_MESSAGE = "لم يُستخرج نص ظاهر."
+        private const val NO_RESULTS_TO_COPY_MESSAGE = "لا توجد نتائج فحص لنسخها."
+        private const val COPY_SUCCESS_MESSAGE = "تم نسخ جميع نتائج الفحص بعد تنقية البيانات."
     }
 }
