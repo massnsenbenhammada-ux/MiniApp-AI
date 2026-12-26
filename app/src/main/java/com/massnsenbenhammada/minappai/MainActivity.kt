@@ -25,13 +25,14 @@ class MainActivity : Activity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        val views = MainActivityLayout.create(
-            activity = this,
-            onRequestNotificationPermission = ::requestNotificationPermission,
-            onOpenAccessibilitySettings = { startActivity(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS)) },
-            onClearHistory = ::clearHistory,
-            onCopyAllResults = ::copyAllResults,
-        )
+        val views =
+            MainActivityLayout.create(
+                activity = this,
+                onRequestNotificationPermission = ::requestNotificationPermission,
+                onOpenAccessibilitySettings = { startActivity(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS)) },
+                onClearHistory = ::clearHistory,
+                onCopyAllResults = ::copyAllResults,
+            )
         statusView = views.status
         historyView = views.history
         setContentView(views.root)
