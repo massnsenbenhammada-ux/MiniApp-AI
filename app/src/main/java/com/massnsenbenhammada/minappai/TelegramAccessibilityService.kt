@@ -11,7 +11,8 @@ class TelegramAccessibilityService : AccessibilityService() {
     private val mainHandler = Handler(Looper.getMainLooper())
 
     @Volatile
-    private var latestStructuralTraceSnapshot: StructuralTraceSnapshot? = null
+    internal var latestStructuralTraceSnapshot: StructuralTraceSnapshot? = null
+        private set
 
     override fun onServiceConnected() {
         super.onServiceConnected()
