@@ -1,5 +1,7 @@
 package com.massnsenbenhammada.minappai
 
+import android.app.Activity
+import android.view.View
 import android.view.accessibility.AccessibilityNodeInfo
 import android.widget.Button
 import android.widget.FrameLayout
@@ -101,10 +103,12 @@ class TelegramAccessibilityServiceTraceIntegrationTest {
 
     @Test
     fun serviceTraceDoesNotChangeMultipleExtractedElementsOrderCountContentOrStatus() {
-        val controller = Robolectric.buildService(TelegramAccessibilityService::class.java).create()
-        val service = controller.get()
-        val withoutTraceRoot = serviceTreeWithMultipleElements()
-        val withTraceRoot = serviceTreeWithMultipleElements()
+        val serviceController = Robolectric.buildService(TelegramAccessibilityService::class.java).create()
+        val service = serviceController.get()
+        val withoutTraceTree = serviceTreeWithMultipleElements()
+        val withTraceTree = serviceTreeWithMultipleElements()
+        val withoutTraceRoot = withoutTraceTree.root
+        val withTraceRoot = withTraceTree.root
 
         try {
             invokeInspectRoot(service, withoutTraceRoot, null)
@@ -146,7 +150,9 @@ class TelegramAccessibilityServiceTraceIntegrationTest {
         } finally {
             AccessibilityNodeTraversal.recycleNode(withoutTraceRoot)
             AccessibilityNodeTraversal.recycleNode(withTraceRoot)
-            controller.destroy()
+            withoutTraceTree.controller.pause().stop().destroy()
+            withTraceTree.controller.pause().stop().destroy()
+            serviceController.destroy()
         }
     }
 
@@ -282,37 +288,57 @@ class TelegramAccessibilityServiceTraceIntegrationTest {
         return currentStoreResult()
     }
 
-    private fun serviceTreeWithMultipleElements(): AccessibilityNodeInfo {
-        val context = RuntimeEnvironment.getApplication()
-        val root = FrameLayout(context)
+    private fun serviceTreeWithMultipleElements(): ServiceAccessibilityTree {
+        val controller = Robolectric.buildActivity(Activity::class.java).setup()
+        val activity = controller.get()
+        val root =
+            FrameLayout(activity).apply {
+                importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_YES
+            }
         val webView =
-            object : FrameLayout(context) {
+            object : FrameLayout(activity) {
                 override fun getAccessibilityClassName(): CharSequence = "android.webkit.WebView"
+            }.apply {
+                importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_YES
             }
         val dailyTasks =
-            TextView(context).apply {
+            TextView(activity).apply {
                 text = "Daily tasks"
+                importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_YES
             }
         val continueButton =
-            Button(context).apply {
+            Button(activity).apply {
                 text = "Continue"
                 isClickable = true
+                importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_YES
             }
         val claimButton =
-            Button(context).apply {
+            Button(activity).apply {
                 text = "Claim"
                 isClickable = true
+                importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_YES
             }
 
         webView.addView(dailyTasks)
         webView.addView(continueButton)
         webView.addView(claimButton)
-        root.addView(webView)
+        activity.setContentView(root)
+        root.measure(
+            View.MeasureSpec.makeMeasureSpec(1080, View.MeasureSpec.EXACTLY),
+            View.MeasureSpec.makeMeasureSpec(1920, View.MeasureSpec.EXACTLY),
+        )
+        root.layout(0, 0, 1080, 1920)
 
-        return root.createAccessibilityNodeInfo().apply {
+        val node = root.createAccessibilityNodeInfo().apply {
             setPackageName(TelegramInspectionPolicy.TELEGRAM_PACKAGE)
         }
+        return ServiceAccessibilityTree(controller, node)
     }
+
+    private data class ServiceAccessibilityTree(
+        val controller: org.robolectric.android.controller.ActivityController<Activity>,
+        val root: AccessibilityNodeInfo,
+    )
 
     private fun accessibilityTreeDiagnostics(
         service: TelegramAccessibilityService,
