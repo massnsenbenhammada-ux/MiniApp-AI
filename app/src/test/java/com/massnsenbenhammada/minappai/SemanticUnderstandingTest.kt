@@ -263,4 +263,5 @@ class SemanticUnderstandingTest {
         assertEquals(ActionRisk.SAFE_DISPLAY, containerLabel.actionRisk)
         assertEquals(SemanticIntent.TRANSFER, standaloneButton.intent)
         assertEquals(ActionRisk.CONFIRM_REQUIRED, standaloneButton.actionRisk)
-    }}
+    }
+}
