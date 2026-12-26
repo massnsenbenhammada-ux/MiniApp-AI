@@ -61,6 +61,10 @@ kover {
         filters {
             includes {
                 classes("com.massnsenbenhammada.minappai.core.FoundationStatus")
+                classes(
+                    "com.massnsenbenhammada.minappai.StructuralTraceBudget",
+                    "com.massnsenbenhammada.minappai.StructuralTraceRecorder",
+                )
             }
         }
         verify {
