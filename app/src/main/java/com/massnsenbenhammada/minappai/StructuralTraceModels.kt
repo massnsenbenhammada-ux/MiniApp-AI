@@ -42,8 +42,8 @@ internal enum class StructuralTraceStatus {
 }
 
 /**
- * Per-scan event-payload limits are enforced by [StructuralTraceRecorder].
- * The P1-D store must also account for the persisted snapshot envelope, maxScans, and maxTotalBytes.
+ * The recorder reserves space for the bounded snapshot envelope when enforcing maxBytesPerScan.
+ * maxScans and maxTotalBytes are shared policy limits reserved for the P1-D store.
  */
 internal data class StructuralTraceBudget(
     val maxNodes: Int = DEFAULT_MAX_NODES,
@@ -54,7 +54,7 @@ internal data class StructuralTraceBudget(
 ) {
     init {
         require(maxNodes > 0)
-        require(maxBytesPerScan >= EMPTY_JSON_ARRAY_BYTES)
+        require(maxBytesPerScan >= MAX_SNAPSHOT_ENVELOPE_BYTES + EMPTY_JSON_ARRAY_BYTES)
         require(maxDurationMs > 0)
         require(maxDurationMs <= Long.MAX_VALUE / NANOS_PER_MILLISECOND)
         require(maxScans > 0)
@@ -69,6 +69,7 @@ internal data class StructuralTraceBudget(
         const val DEFAULT_MAX_TOTAL_BYTES = 256 * 1024
         const val NANOS_PER_MILLISECOND = 1_000_000L
         const val EMPTY_JSON_ARRAY_BYTES = 2
+        const val MAX_SNAPSHOT_ENVELOPE_BYTES = 512
     }
 }
 
