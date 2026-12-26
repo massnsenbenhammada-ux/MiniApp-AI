@@ -92,7 +92,10 @@ object RedactionGate {
         )
     }
 
-    fun redactSnapshot(snapshot: UIStateSnapshot): UIStateSnapshot = snapshot.copy(nodes = snapshot.nodes.map(::redactElement))
+    fun redactSnapshot(snapshot: UIStateSnapshot): UIStateSnapshot =
+        snapshot.copy(
+            nodes = snapshot.nodes.map(::redactElement),
+        )
 }
 
 data class ScreenBounds(
