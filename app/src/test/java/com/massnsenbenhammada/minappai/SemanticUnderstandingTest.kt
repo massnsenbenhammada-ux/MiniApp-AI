@@ -45,13 +45,15 @@ class SemanticUnderstandingTest {
                 InspectionElement("TÂCHES QUOTIDIENNES", "android.widget.TextView", false),
             )
 
-        assertEquals(navigation.confidence, navigation.lexicalConfidence, 0f)
+        assertTrue(navigation.lexicalConfidence > 0f)
+        assertTrue(navigation.confidence > navigation.lexicalConfidence)
         assertEquals(0.75f, navigation.structuralConfidence, 0f)
         assertEquals(ActionRisk.NAVIGATE, navigation.actionRisk)
         assertEquals(0f, purchase.structuralConfidence, 0f)
         assertEquals(ActionRisk.CONFIRM_REQUIRED, purchase.actionRisk)
         assertEquals(ActionRisk.CONFIRM_REQUIRED, submit.actionRisk)
         assertEquals(ActionRisk.SAFE_DISPLAY, display.actionRisk)
+        assertEquals(0f, display.lexicalConfidence, 0f)
     }
 
     @Test
