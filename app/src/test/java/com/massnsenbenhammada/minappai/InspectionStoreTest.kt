@@ -165,7 +165,22 @@ class InspectionStoreTest {
             .edit()
             .putString(
                 "history",
-                """[{"timestamp":1,"elements":[{"text":"Example_User","type":"TextView","clickable":false,"sectionTitle":"Wallet balance","sectionDescription":"987,654"}]}]""",
+                """
+                [
+                    {
+                        "timestamp": 1,
+                        "elements": [
+                            {
+                                "text": "Example_User",
+                                "type": "TextView",
+                                "clickable": false,
+                                "sectionTitle": "Wallet balance",
+                                "sectionDescription": "987,654"
+                            }
+                        ]
+                    }
+                ]
+                """.trimIndent(),
             ).commit()
 
         val safe =
