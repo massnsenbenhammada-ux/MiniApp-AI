@@ -1,6 +1,7 @@
 package com.massnsenbenhammada.minappai
 
 import android.accessibilityservice.AccessibilityService
+import android.graphics.Rect
 import android.os.Handler
 import android.os.Looper
 import android.view.accessibility.AccessibilityEvent
@@ -71,13 +72,15 @@ class TelegramAccessibilityService : AccessibilityService() {
         packageName: String,
         webView: AccessibilityNodeInfo,
     ) {
-        val nodeSnapshot = snapshot(webView, 0, intArrayOf(0))
+        val nodeSnapshot = snapshot(webView, 0, intArrayOf(0), null, intArrayOf(0))
         val elements = TelegramInspectionPolicy.extract(packageName, nodeSnapshot)
         if (elements == null) {
             InspectionStore(this).setStatus("لم يتم الفحص: تعذر التحقق من نافذة Mini App.")
         } else {
-            InspectionStore(this).append(elements)
-            InspectionStore(this).setStatus("اكتمل الفحص: " + elements.size + " عنصر.")
+            val captured = UIStateSnapshot(System.currentTimeMillis(), packageName, elements)
+            val safeSnapshot = RedactionGate.redactSnapshot(captured)
+            InspectionStore(this).append(safeSnapshot.nodes)
+            InspectionStore(this).setStatus("اكتمل الفحص: " + safeSnapshot.nodes.size + " عنصر.")
         }
     }
 
@@ -85,6 +88,8 @@ class TelegramAccessibilityService : AccessibilityService() {
         node: AccessibilityNodeInfo,
         depth: Int,
         visited: IntArray,
+        parentId: String?,
+        nextNodeId: IntArray,
     ): AccessibilityNodeSnapshot? {
         if (depth > TelegramInspectionPolicy.MAX_DEPTH ||
             visited[0] >= TelegramInspectionPolicy.MAX_NODES
@@ -92,14 +97,18 @@ class TelegramAccessibilityService : AccessibilityService() {
             return null
         }
         visited[0] += 1
-
+        val nodeId = "node-" + nextNodeId[0]++
         val metadata = readNodeMetadata(node)
         val children =
             if (metadata.sensitive) {
                 emptyList()
             } else {
-                snapshotChildren(node, depth, visited)
+                snapshotChildren(node, depth, visited, nodeId, nextNodeId)
             }
+        val screenRect = Rect()
+        val parentRect = Rect()
+        node.getBoundsInScreen(screenRect)
+        node.getBoundsInParent(parentRect)
         return AccessibilityNodeSnapshot(
             className = metadata.className,
             text = metadata.text,
@@ -110,6 +119,11 @@ class TelegramAccessibilityService : AccessibilityService() {
             clickable = metadata.clickable,
             sensitive = metadata.sensitive,
             children = children,
+            nodeId = nodeId,
+            parentId = parentId,
+            boundsInScreen = screenRect.toScreenBounds(),
+            boundsInParent = parentRect.toScreenBounds(),
+            redacted = metadata.redacted,
         )
     }
 
@@ -121,6 +135,9 @@ class TelegramAccessibilityService : AccessibilityService() {
         val candidateText = if (!editable && !password) node.text?.toString() else null
         val candidateDescription =
             if (!editable && !password) node.contentDescription?.toString() else null
+        val contextHints = listOf(className, viewId.orEmpty()).joinToString(" ")
+        val safeText = RedactionGate.redactText(candidateText, contextHints)
+        val safeDescription = RedactionGate.redactText(candidateDescription, contextHints)
         val sensitive =
             TelegramInspectionPolicy.isSensitiveMetadata(
                 editable,
@@ -132,13 +149,14 @@ class TelegramAccessibilityService : AccessibilityService() {
             )
         return NodeMetadata(
             className = className,
-            text = if (sensitive) null else candidateText,
-            contentDescription = if (sensitive) null else candidateDescription,
+            text = if (sensitive) null else safeText.value,
+            contentDescription = if (sensitive) null else safeDescription.value,
             viewIdResourceName = viewId,
             editable = editable,
             password = password,
             clickable = node.isClickable,
             sensitive = sensitive,
+            redacted = sensitive || safeText.redacted || safeDescription.redacted,
         )
     }
 
@@ -146,6 +164,8 @@ class TelegramAccessibilityService : AccessibilityService() {
         node: AccessibilityNodeInfo,
         depth: Int,
         visited: IntArray,
+        parentId: String,
+        nextNodeId: IntArray,
     ): List<AccessibilityNodeSnapshot> {
         val children = mutableListOf<AccessibilityNodeSnapshot>()
         if (depth < TelegramInspectionPolicy.MAX_DEPTH) {
@@ -154,7 +174,7 @@ class TelegramAccessibilityService : AccessibilityService() {
                 val child = node.getChild(index)
                 if (child != null) {
                     try {
-                        snapshot(child, depth + 1, visited)?.let(children::add)
+                        snapshot(child, depth + 1, visited, parentId, nextNodeId)?.let(children::add)
                     } finally {
                         AccessibilityNodeTraversal.recycleNode(child)
                     }
@@ -174,6 +194,7 @@ class TelegramAccessibilityService : AccessibilityService() {
         val password: Boolean,
         val clickable: Boolean,
         val sensitive: Boolean,
+        val redacted: Boolean,
     )
 
     companion object {
@@ -196,3 +217,5 @@ class TelegramAccessibilityService : AccessibilityService() {
         }
     }
 }
+
+private fun Rect.toScreenBounds(): ScreenBounds = ScreenBounds(left, top, right, bottom)

@@ -50,6 +50,37 @@ enum class SemanticLanguage(
     UNKNOWN("غير محدد"),
 }
 
+private val confirmationRequiredIntents =
+    setOf(
+        SemanticIntent.PURCHASE,
+        SemanticIntent.TRANSFER,
+        SemanticIntent.DELETE,
+        SemanticIntent.SHARE,
+        SemanticIntent.AUTHENTICATE,
+        SemanticIntent.SUBMIT,
+        SemanticIntent.CANCEL,
+    )
+
+private val navigationIntents =
+    setOf(
+        SemanticIntent.NAVIGATE,
+        SemanticIntent.SEARCH,
+        SemanticIntent.BACK,
+        SemanticIntent.CLOSE,
+        SemanticIntent.REFRESH,
+    )
+
+private fun actionRiskFor(
+    intent: SemanticIntent,
+    risk: SemanticRisk,
+): ActionRisk =
+    when {
+        risk == SemanticRisk.REVIEW_REQUIRED || intent in confirmationRequiredIntents ->
+            ActionRisk.CONFIRM_REQUIRED
+        intent in navigationIntents -> ActionRisk.NAVIGATE
+        else -> ActionRisk.SAFE_DISPLAY
+    }
+
 data class SemanticInterpretation(
     val role: SemanticRole,
     val intent: SemanticIntent,
@@ -57,7 +88,27 @@ data class SemanticInterpretation(
     val confidence: Float,
     val evidence: String,
     val language: SemanticLanguage,
+    val lexicalConfidence: Float = confidence,
+    val structuralConfidence: Float = 0f,
+    val actionRisk: ActionRisk = actionRiskFor(intent, risk),
 )
+
+private const val NODE_ID_STRUCTURAL_WEIGHT = 0.15f
+private const val PARENT_ID_STRUCTURAL_WEIGHT = 0.25f
+private const val BOUNDS_STRUCTURAL_WEIGHT = 0.35f
+private const val SECTION_ID_STRUCTURAL_WEIGHT = 0.25f
+
+private fun calculateStructuralConfidence(element: InspectionElement): Float {
+    var score = 0f
+    if (element.nodeId.isNotBlank()) score += NODE_ID_STRUCTURAL_WEIGHT
+    if (!element.parentId.isNullOrBlank()) score += PARENT_ID_STRUCTURAL_WEIGHT
+    val bounds = element.boundsInScreen
+    if (bounds != null && bounds.right > bounds.left && bounds.bottom > bounds.top) {
+        score += BOUNDS_STRUCTURAL_WEIGHT
+    }
+    if (!element.sectionId.isNullOrBlank()) score += SECTION_ID_STRUCTURAL_WEIGHT
+    return score.coerceIn(0f, 1f)
+}
 
 object SemanticUnderstanding {
     private const val UNKNOWN_ROLE_CONFIDENCE = 0.08f
@@ -295,14 +346,28 @@ object SemanticUnderstanding {
         val context = analyzeContext(contextText, intent)
         val language = match?.marker?.let(::detectLanguage) ?: detectLanguage(normalizedText)
 
+        val semanticRisk = match?.risk ?: SemanticRisk.LOW
+        val legacyConfidence = calculateConfidence(match?.marker, role, element, context)
+        val lexicalConfidence = calculateLexicalConfidence(match?.marker)
         return SemanticInterpretation(
             role = role,
             intent = intent,
-            risk = match?.risk ?: SemanticRisk.LOW,
-            confidence = calculateConfidence(match?.marker, role, element, context),
+            risk = semanticRisk,
+            confidence = legacyConfidence,
             evidence = buildEvidence(match?.marker, role, element, context),
             language = language,
+            lexicalConfidence = lexicalConfidence,
+            structuralConfidence = calculateStructuralConfidence(element),
+            actionRisk = actionRiskFor(intent, semanticRisk),
         )
+    }
+
+    private fun calculateLexicalConfidence(marker: String?): Float {
+        if (marker == null) return 0f
+        val wordEvidence =
+            marker.split(whitespaceRegex).size.coerceAtMost(MAX_EVIDENCE_WORDS) *
+                WORD_CONFIDENCE_WEIGHT
+        return (BASE_CONFIDENCE + wordEvidence).coerceIn(MIN_CONFIDENCE, MAX_CONFIDENCE)
     }
 
     private fun findIntentMatch(text: String): RuleMatch? {

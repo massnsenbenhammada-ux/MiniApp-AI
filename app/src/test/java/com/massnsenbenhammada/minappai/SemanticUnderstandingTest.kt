@@ -20,6 +20,43 @@ class SemanticUnderstandingTest {
     }
 
     @Test
+    fun separatesLexicalConfidenceStructuralEvidenceAndActionRisk() {
+        val navigation =
+            SemanticUnderstanding.interpret(
+                InspectionElement(
+                    text = "OUVRIR",
+                    type = "android.widget.Button",
+                    clickable = true,
+                    nodeId = "node-2",
+                    parentId = "node-1",
+                    boundsInScreen = ScreenBounds(10, 20, 110, 60),
+                ),
+            )
+        val purchase =
+            SemanticUnderstanding.interpret(
+                InspectionElement("COMMANDER", "android.widget.Button", true),
+            )
+        val submit =
+            SemanticUnderstanding.interpret(
+                InspectionElement("VALIDER", "android.widget.Button", true),
+            )
+        val display =
+            SemanticUnderstanding.interpret(
+                InspectionElement("TÂCHES QUOTIDIENNES", "android.widget.TextView", false),
+            )
+
+        assertTrue(navigation.lexicalConfidence > 0f)
+        assertTrue(navigation.confidence > navigation.lexicalConfidence)
+        assertEquals(0.75f, navigation.structuralConfidence, 0f)
+        assertEquals(ActionRisk.NAVIGATE, navigation.actionRisk)
+        assertEquals(0f, purchase.structuralConfidence, 0f)
+        assertEquals(ActionRisk.CONFIRM_REQUIRED, purchase.actionRisk)
+        assertEquals(ActionRisk.CONFIRM_REQUIRED, submit.actionRisk)
+        assertEquals(ActionRisk.SAFE_DISPLAY, display.actionRisk)
+        assertEquals(0f, display.lexicalConfidence, 0f)
+    }
+
+    @Test
     fun classifiesEnglishTextLinkAndNavigationIntent() {
         val result =
             SemanticUnderstanding.interpret(
