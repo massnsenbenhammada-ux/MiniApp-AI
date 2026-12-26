@@ -70,3 +70,15 @@
 - Search scope: searched the repository's default-branch code index for `AccessibilityNodeSnapshot(`, `InspectionElement(`, `TelegramInspectionPolicy.extract(`, and `InspectionStore.append(` before extending these data contracts. Existing construction sites were limited to the model, service, policy, and corresponding tests; no external call site was identified in the search results.
 - Confirm: CI has not yet been run on the branch's final head. Local Gradle/Android tests were not run in this environment. Device verification was not performed. These checks remain pending; no test pass or phase completion is claimed.
 - Record: PR #5 remains open/unmerged and PR #6 remains open/Draft. Neither PR was modified or merged. No change was made to `main`.
+
+
+## 2026-12-26 — Phase 2A financial-intent guard and five Golden Fixtures
+
+- Observe: revalidated the public repository, `main` SHA `7584f3c78fa997bf4fe5a3629936e4aa56f93110`, PR #7 head `0849858c537480e7783b0893845857b06d238866`, and PR #8 head `dffb9d29057233e74e7c20bcad4db7aa7a2d8c1d`. Both PRs remain open/Draft/unmerged. The exact-head CI runs #51963931709 (PR #7) and #51968976044 (PR #8) each completed 9/9 PASS.
+- Correlate: `SemanticUnderstanding.findIntentMatch()` previously matched high-consequence words regardless of the element's clickable state. `TelegramInspectionPolicy.extract()` preserves clickability per node and does not propagate a clickable parent's state to a non-clickable text child.
+- Diagnose: descriptive TextViews containing `withdraw`, `exchange`, or `buy` could be mislabeled as financial actions. A word inside a composite clickable card is not proof that the text node is a standalone action.
+- Predictive risk: gating high-consequence intent matches by direct click evidence on the same recognized button/link node prevents false action classification while retaining explicit clickable `RETIRER`/`ACHETER` controls as review-required. Unknown or descriptive text must not be executed.
+- Repair: created `feature/phase2a-golden-fixtures` from PR #7 head, added a direct-interaction gate in `SemanticUnderstanding.kt`, and added negative/positive regression tests. Added five independent synthetic fixtures (main list, daily tasks, exchange, wallet, event) plus a structure/regression test suite. No runtime click or task execution was added.
+- Documentation: updated this tracker and this development log on the feature branch. No existing docs were overwritten.
+- Confirm: CI for this new branch has not yet run. No local Gradle/Android runtime is available in this session, so local tests were not run. Device validation is pending. The five fixtures are synthetic test data, not captures from the user's phone.
+- Record: PR #7 and PR #8 remain unchanged and unmerged. PR #5/#6 remain untouched. Phase 2B remains deferred. No changes were made to `main`.
