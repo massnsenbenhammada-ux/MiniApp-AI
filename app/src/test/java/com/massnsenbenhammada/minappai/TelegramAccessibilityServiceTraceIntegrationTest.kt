@@ -275,13 +275,10 @@ class TelegramAccessibilityServiceTraceIntegrationTest {
 
     private fun serviceTreeWithMultipleElements(): AccessibilityNodeInfo {
         val context = RuntimeEnvironment.getApplication()
-        val root =
-            FrameLayout(context).apply {
-                setAccessibilityClassName("android.widget.FrameLayout")
-            }
+        val root = FrameLayout(context)
         val webView =
-            FrameLayout(context).apply {
-                setAccessibilityClassName("android.webkit.WebView")
+            object : FrameLayout(context) {
+                override fun getAccessibilityClassName(): CharSequence = "android.webkit.WebView"
             }
         val dailyTasks =
             TextView(context).apply {
