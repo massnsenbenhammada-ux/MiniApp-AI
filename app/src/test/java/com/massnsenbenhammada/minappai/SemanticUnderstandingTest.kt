@@ -365,6 +365,28 @@ class SemanticUnderstandingTest {
     }
 
     @Test
+    fun recognizesSingularFrenchGiveawayDestinationWhenClickable() {
+        val result =
+            SemanticUnderstanding.interpret(
+                InspectionElement("TIRAGE AU SORT", "android.widget.Button", true),
+            )
+
+        assertEquals(SemanticIntent.NAVIGATE, result.intent)
+        assertEquals(SemanticLanguage.FRENCH, result.language)
+    }
+
+    @Test
+    fun keepsSingularFrenchGiveawayDestinationAsDisplayWhenNotClickable() {
+        val result =
+            SemanticUnderstanding.interpret(
+                InspectionElement("TIRAGE AU SORT", "android.widget.TextView", false),
+            )
+
+        assertEquals(SemanticIntent.DISPLAY, result.intent)
+        assertEquals(SemanticLanguage.FRENCH, result.language)
+    }
+
+    @Test
     fun keepsRewardIntentSeparateFromAndroidClickability() {
         val result =
             SemanticUnderstanding.interpret(
