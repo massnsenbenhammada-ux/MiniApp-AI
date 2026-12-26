@@ -114,7 +114,11 @@ class TelegramAccessibilityServiceTraceIntegrationTest {
             assertEquals(withoutTrace, withTrace)
             assertEquals(
                 StructuralTraceReason.TELEGRAM_REQUIRED,
-                trace.snapshot()?.events?.singleOrNull()?.reason,
+                trace
+                    .snapshot()
+                    ?.events
+                    ?.singleOrNull()
+                    ?.reason,
             )
         } finally {
             AccessibilityNodeTraversal.recycleNode(root)
@@ -126,10 +130,11 @@ class TelegramAccessibilityServiceTraceIntegrationTest {
     fun serviceRecordsMissingWebViewWithoutChangingStatusOrHistory() {
         val controller = Robolectric.buildService(TelegramAccessibilityService::class.java).create()
         val service = controller.get()
-        val root = nodeInfo(
-            TelegramInspectionPolicy.TELEGRAM_PACKAGE,
-            "android.widget.FrameLayout",
-        )
+        val root =
+            nodeInfo(
+                TelegramInspectionPolicy.TELEGRAM_PACKAGE,
+                "android.widget.FrameLayout",
+            )
 
         try {
             invokeInspectRoot(service, root, null)
@@ -143,7 +148,11 @@ class TelegramAccessibilityServiceTraceIntegrationTest {
             assertEquals(withoutTrace, withTrace)
             assertEquals(
                 StructuralTraceReason.WEBVIEW_NOT_FOUND,
-                trace.snapshot()?.events?.singleOrNull()?.reason,
+                trace
+                    .snapshot()
+                    ?.events
+                    ?.singleOrNull()
+                    ?.reason,
             )
         } finally {
             AccessibilityNodeTraversal.recycleNode(root)
@@ -155,10 +164,11 @@ class TelegramAccessibilityServiceTraceIntegrationTest {
     fun serviceStoresOnlyAnInMemorySnapshotAfterAnEmptyWebViewScan() {
         val controller = Robolectric.buildService(TelegramAccessibilityService::class.java).create()
         val service = controller.get()
-        val webView = nodeInfo(
-            TelegramInspectionPolicy.TELEGRAM_PACKAGE,
-            "android.webkit.WebView",
-        )
+        val webView =
+            nodeInfo(
+                TelegramInspectionPolicy.TELEGRAM_PACKAGE,
+                "android.webkit.WebView",
+            )
 
         try {
             val withoutTrace = runServiceWebView(service, webView, null)
@@ -218,7 +228,10 @@ class TelegramAccessibilityServiceTraceIntegrationTest {
         return currentStoreResult()
     }
 
-    private fun nodeInfo(packageName: String, className: String): AccessibilityNodeInfo =
+    private fun nodeInfo(
+        packageName: String,
+        className: String,
+    ): AccessibilityNodeInfo =
         AccessibilityNodeInfo.obtain().apply {
             setPackageName(packageName)
             setClassName(className)
