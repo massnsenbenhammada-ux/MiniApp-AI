@@ -112,6 +112,49 @@ class StructuralTraceRecorderTest {
     }
 
     @Test
+    fun observerSuccessDoesNotAlterRecordedTrace() {
+        val recorder = recorder()
+        var observedCount = 0
+        val observer = StructuralTraceObserver { observedCount += 1 }
+
+        recorder.notifyObserverSafely(observer, event(nodeId = "node-0"))
+
+        assertEquals(1, observedCount)
+        assertEquals(0, recorder.snapshot().observerFailureCount)
+        assertTrue(recorder.snapshot().events.isEmpty())
+    }
+
+    @Test
+    fun eventsWithoutNodeIdentityDoNotInventNodeCounts() {
+        val recorder = recorder()
+        val event = StructuralTraceEvent(
+            stage = StructuralTraceStage.SNAPSHOT,
+            outcome = StructuralTraceOutcome.OBSERVED,
+        )
+
+        assertTrue(recorder.record(event))
+        assertEquals(0, recorder.snapshot().knownNodeCount)
+        assertNull(recorder.snapshot().unknownNodeCount)
+    }
+
+    @Test
+    fun recorderRemainsStoppedAfterItsFirstTruncation() {
+        val recorder = recorder(
+            budget = StructuralTraceBudget(
+                maxNodes = 1,
+                maxBytesPerScan = 4_096,
+            ),
+        )
+
+        assertTrue(recorder.record(event(nodeId = "node-0")))
+        assertFalse(recorder.record(event(nodeId = "node-1")))
+        val truncatedSnapshot = recorder.snapshot()
+
+        assertFalse(recorder.record(event(nodeId = "node-2")))
+        assertEquals(truncatedSnapshot, recorder.snapshot())
+    }
+
+    @Test
     fun absentObserverIsANoOp() {
         val recorder = recorder()
 
@@ -142,6 +185,7 @@ class StructuralTraceRecorderTest {
         assertIllegalArgument { StructuralTraceBudget(maxBytesPerScan = 513) }
         assertIllegalArgument { StructuralTraceRecorder("bad scan id", 1L) }
         assertIllegalArgument { StructuralTraceBudget(maxDurationMs = 0L) }
+        assertIllegalArgument { StructuralTraceBudget(maxDurationMs = Long.MAX_VALUE) }
         assertIllegalArgument { StructuralTraceBudget(maxScans = 0) }
         assertIllegalArgument { StructuralTraceBudget(maxTotalBytes = 0) }
     }
