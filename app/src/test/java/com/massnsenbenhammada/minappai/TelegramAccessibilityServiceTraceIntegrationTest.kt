@@ -87,7 +87,10 @@ class TelegramAccessibilityServiceTraceIntegrationTest {
         assertTrue(withTrace.elements.isEmpty())
         assertEquals(
             StructuralTraceReason.WEBVIEW_NOT_FOUND,
-            withTrace.traceSnapshot?.events?.singleOrNull()?.reason,
+            withTrace.traceSnapshot
+                ?.events
+                ?.singleOrNull()
+                ?.reason,
         )
     }
 
