@@ -150,8 +150,14 @@ class TelegramAccessibilityServiceTraceIntegrationTest {
         } finally {
             AccessibilityNodeTraversal.recycleNode(withoutTraceRoot)
             AccessibilityNodeTraversal.recycleNode(withTraceRoot)
-            withoutTraceTree.controller.pause().stop().destroy()
-            withTraceTree.controller.pause().stop().destroy()
+            withoutTraceTree.controller
+                .pause()
+                .stop()
+                .destroy()
+            withTraceTree.controller
+                .pause()
+                .stop()
+                .destroy()
             serviceController.destroy()
         }
     }
@@ -329,9 +335,10 @@ class TelegramAccessibilityServiceTraceIntegrationTest {
         )
         root.layout(0, 0, 1080, 1920)
 
-        val node = root.createAccessibilityNodeInfo().apply {
-            setPackageName(TelegramInspectionPolicy.TELEGRAM_PACKAGE)
-        }
+        val node =
+            root.createAccessibilityNodeInfo().apply {
+                setPackageName(TelegramInspectionPolicy.TELEGRAM_PACKAGE)
+            }
         return ServiceAccessibilityTree(controller, node)
     }
 
