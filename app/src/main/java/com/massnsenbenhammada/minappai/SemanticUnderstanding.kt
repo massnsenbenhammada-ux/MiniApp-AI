@@ -510,9 +510,7 @@ object SemanticUnderstanding {
             .replace(arabicDiacriticsRegex, "")
             .replace(whitespaceRegex, " ")
             .trim()
-
 }
-
 
 private fun containsPhrase(
     text: String,
