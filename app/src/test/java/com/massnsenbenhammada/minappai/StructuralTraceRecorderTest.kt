@@ -71,6 +71,7 @@ class StructuralTraceRecorderTest {
         assertEquals(1, snapshot.events.size)
         assertEquals(StructuralTraceTruncationReason.JSON_SIZE_LIMIT, snapshot.truncation?.reason)
         assertEquals(2, snapshot.knownNodeCount)
+        assertTrue(snapshot.serializedBytes <= budget.maxBytesPerScan)
     }
 
     @Test
@@ -117,6 +118,30 @@ class StructuralTraceRecorderTest {
         assertTrue(recorder.snapshot().events.isEmpty())
     }
 
+    @Test
+    fun eventSizeUsesUtf8AndEscapedJsonBytes() {
+        val event = StructuralTraceEvent(
+            stage = StructuralTraceStage.SNAPSHOT,
+            outcome = StructuralTraceOutcome.OBSERVED,
+            nodeId = "a\"b\\c\n",
+            parentId = "é",
+            reason = StructuralTraceReason.UNKNOWN,
+        )
+        val expectedJson =
+            """{"stage":"SNAPSHOT","outcome":"OBSERVED","nodeId":"a\"b\\c\n","parentId":"é","reason":"UNKNOWN"}"""
+
+        assertEquals(expectedJson.toByteArray(Charsets.UTF_8).size, event.serializedSizeBytes())
+    }
+
+    @Test
+    fun invalidBudgetsAreRejected() {
+        assertIllegalArgument { StructuralTraceBudget(maxNodes = 0) }
+        assertIllegalArgument { StructuralTraceBudget(maxBytesPerScan = 1) }
+        assertIllegalArgument { StructuralTraceBudget(maxDurationMs = 0L) }
+        assertIllegalArgument { StructuralTraceBudget(maxScans = 0) }
+        assertIllegalArgument { StructuralTraceBudget(maxTotalBytes = 0) }
+    }
+
     private fun recorder(
         scanId: String = "scan-test",
         budget: StructuralTraceBudget = StructuralTraceBudget(),
@@ -134,4 +159,9 @@ class StructuralTraceRecorderTest {
         outcome = StructuralTraceOutcome.OBSERVED,
         nodeId = nodeId,
     )
+
+    private fun assertIllegalArgument(block: () -> Unit) {
+        val exception = runCatching(block).exceptionOrNull()
+        assertTrue(exception is IllegalArgumentException)
+    }
 }
