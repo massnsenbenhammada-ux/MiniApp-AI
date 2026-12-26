@@ -15,7 +15,7 @@ internal class StructuralTraceRecorder(
     private var observerFailureCount = 0
 
     init {
-        require(scanId.isNotBlank())
+        require(scanId.matches(Regex("[A-Za-z0-9_-]{1,128}")))
     }
 
     @Synchronized
@@ -45,7 +45,10 @@ internal class StructuralTraceRecorder(
         val eventBytes = event.serializedSizeBytes()
         val separatorBytes = if (events.isEmpty()) 0 else 1
         val additionalBytes = eventBytes + separatorBytes
-        if (additionalBytes > budget.maxBytesPerScan - serializedBytes) {
+        if (
+            additionalBytes >
+            budget.maxBytesPerScan - StructuralTraceBudget.MAX_SNAPSHOT_ENVELOPE_BYTES - serializedBytes
+        ) {
             truncate(
                 reason = StructuralTraceTruncationReason.JSON_SIZE_LIMIT,
                 stage = event.stage,
