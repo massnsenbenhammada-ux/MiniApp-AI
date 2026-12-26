@@ -113,7 +113,7 @@ class TelegramAccessibilityServiceTraceIntegrationTest {
         traceEnabled: Boolean,
     ): SyntheticScanResult {
         store.clear()
-        val trace = if (traceEnabled) StructuralTraceScanSession.create() else null
+        val trace = if (traceEnabled) StructuralTraceScanSession.createOrNull()!!() else null
 
         if (packageName != TelegramInspectionPolicy.TELEGRAM_PACKAGE) {
             trace?.record(
