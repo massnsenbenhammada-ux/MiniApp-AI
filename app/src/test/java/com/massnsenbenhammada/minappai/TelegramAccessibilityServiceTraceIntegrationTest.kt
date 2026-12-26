@@ -1,8 +1,6 @@
 package com.massnsenbenhammada.minappai
 
-import android.content.Context
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
@@ -113,7 +111,7 @@ class TelegramAccessibilityServiceTraceIntegrationTest {
         traceEnabled: Boolean,
     ): SyntheticScanResult {
         store.clear()
-        val trace = if (traceEnabled) StructuralTraceScanSession.createOrNull()!!() else null
+        val trace = if (traceEnabled) StructuralTraceScanSession.createOrNull() ?: error("Trace session unavailable")() else null
 
         if (packageName != TelegramInspectionPolicy.TELEGRAM_PACKAGE) {
             trace?.record(
