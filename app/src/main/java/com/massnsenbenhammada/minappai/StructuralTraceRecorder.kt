@@ -1,0 +1,118 @@
+package com.massnsenbenhammada.minappai
+
+internal class StructuralTraceRecorder(
+    private val scanId: String,
+    private val startedAtEpochMs: Long,
+    private val budget: StructuralTraceBudget = StructuralTraceBudget(),
+    private val nanoTime: () -> Long = System::nanoTime,
+) {
+    private val startedAtNanos = nanoTime()
+    private val events = mutableListOf<StructuralTraceEvent>()
+    private val observedNodeIds = linkedSetOf<String>()
+
+    private var serializedBytes = 0
+    private var truncation: StructuralTraceTruncation? = null
+    private var observerFailureCount = 0
+
+    init {
+        require(scanId.isNotBlank())
+    }
+
+    @Synchronized
+    fun record(event: StructuralTraceEvent): Boolean {
+        if (truncation != null) return false
+
+        val elapsedNanos = (nanoTime() - startedAtNanos).coerceAtLeast(0L)
+        if (elapsedNanos >= budget.maxDurationMs * StructuralTraceBudget.NANOS_PER_MILLISECOND) {
+            truncate(
+                reason = StructuralTraceTruncationReason.DURATION_LIMIT,
+                stage = event.stage,
+                additionalKnownNode = event.nodeId,
+            )
+            return false
+        }
+
+        val newNodeId = event.nodeId?.takeIf(String::isNotBlank)?.takeIf { it !in observedNodeIds }
+        if (newNodeId != null && observedNodeIds.size >= budget.maxNodes) {
+            truncate(
+                reason = StructuralTraceTruncationReason.NODE_LIMIT,
+                stage = event.stage,
+                additionalKnownNode = newNodeId,
+            )
+            return false
+        }
+
+        val eventBytes = event.serializedSizeBytes()
+        if (eventBytes > budget.maxBytesPerScan - serializedBytes) {
+            truncate(
+                reason = StructuralTraceTruncationReason.JSON_SIZE_LIMIT,
+                stage = event.stage,
+                additionalKnownNode = newNodeId,
+            )
+            return false
+        }
+
+        events += event
+        if (newNodeId != null) observedNodeIds += newNodeId
+        serializedBytes += eventBytes
+        return true
+    }
+
+    /**
+     * Diagnostic observers must never be allowed to break the functional caller.
+     * Catch ordinary exceptions only; VM-fatal errors are deliberately not swallowed.
+     */
+    @Synchronized
+    fun notifyObserverSafely(
+        observer: StructuralTraceObserver?,
+        event: StructuralTraceEvent,
+    ) {
+        if (observer == null) return
+
+        try {
+            observer.onEvent(event)
+        } catch (_: Exception) {
+            observerFailureCount += 1
+        }
+    }
+
+    @Synchronized
+    fun snapshot(): StructuralTraceSnapshot {
+        val currentTruncation = truncation
+        return StructuralTraceSnapshot(
+            scanId = scanId,
+            startedAtEpochMs = startedAtEpochMs,
+            events = events.toList(),
+            status = if (currentTruncation == null) {
+                StructuralTraceStatus.COMPLETE
+            } else {
+                StructuralTraceStatus.TRUNCATED
+            },
+            truncation = currentTruncation,
+            knownNodeCount = currentTruncation?.knownNodeCount ?: observedNodeIds.size,
+            unknownNodeCount = currentTruncation?.unknownNodeCount,
+            serializedBytes = serializedBytes,
+            observerFailureCount = observerFailureCount,
+        )
+    }
+
+    private fun truncate(
+        reason: StructuralTraceTruncationReason,
+        stage: StructuralTraceStage,
+        additionalKnownNode: String?,
+    ) {
+        val additionalNodeCount = if (
+            additionalKnownNode != null && additionalKnownNode !in observedNodeIds
+        ) {
+            1
+        } else {
+            0
+        }
+        truncation = StructuralTraceTruncation(
+            reason = reason,
+            stage = stage,
+            knownNodeCount = observedNodeIds.size + additionalNodeCount,
+            unknownNodeCount = null,
+        )
+    }
+}
