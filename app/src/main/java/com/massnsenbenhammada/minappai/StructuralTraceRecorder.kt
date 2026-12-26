@@ -89,11 +89,12 @@ internal class StructuralTraceRecorder(
             scanId = scanId,
             startedAtEpochMs = startedAtEpochMs,
             events = events.toList(),
-            status = if (currentTruncation == null) {
-                StructuralTraceStatus.COMPLETE
-            } else {
-                StructuralTraceStatus.TRUNCATED
-            },
+            status =
+                if (currentTruncation == null) {
+                    StructuralTraceStatus.COMPLETE
+                } else {
+                    StructuralTraceStatus.TRUNCATED
+                },
             truncation = currentTruncation,
             knownNodeCount = currentTruncation?.knownNodeCount ?: observedNodeIds.size,
             unknownNodeCount = currentTruncation?.unknownNodeCount,
@@ -107,18 +108,20 @@ internal class StructuralTraceRecorder(
         stage: StructuralTraceStage,
         additionalKnownNode: String?,
     ) {
-        val additionalNodeCount = if (
-            additionalKnownNode != null && additionalKnownNode !in observedNodeIds
-        ) {
-            1
-        } else {
-            0
-        }
-        truncation = StructuralTraceTruncation(
-            reason = reason,
-            stage = stage,
-            knownNodeCount = observedNodeIds.size + additionalNodeCount,
-            unknownNodeCount = null,
-        )
+        val additionalNodeCount =
+            if (
+                additionalKnownNode != null && additionalKnownNode !in observedNodeIds
+            ) {
+                1
+            } else {
+                0
+            }
+        truncation =
+            StructuralTraceTruncation(
+                reason = reason,
+                stage = stage,
+                knownNodeCount = observedNodeIds.size + additionalNodeCount,
+                unknownNodeCount = null,
+            )
     }
 }

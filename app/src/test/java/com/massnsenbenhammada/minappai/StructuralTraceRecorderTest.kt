@@ -35,13 +35,15 @@ class StructuralTraceRecorderTest {
 
     @Test
     fun nodeLimitCountsDistinctNodeIdsAndReportsTheFirstUnrecordedKnownNode() {
-        val recorder = recorder(
-            budget = StructuralTraceBudget(
-                maxNodes = 1,
-                maxBytesPerScan = 4_096,
-                maxDurationMs = 2_000,
-            ),
-        )
+        val recorder =
+            recorder(
+                budget =
+                    StructuralTraceBudget(
+                        maxNodes = 1,
+                        maxBytesPerScan = 4_096,
+                        maxDurationMs = 2_000,
+                    ),
+            )
 
         assertTrue(recorder.record(event(nodeId = "node-0")))
         assertTrue(recorder.record(event(nodeId = "node-0", stage = StructuralTraceStage.COLLECT)))
@@ -57,11 +59,12 @@ class StructuralTraceRecorderTest {
 
     @Test
     fun byteLimitTruncatesWithoutAppendingTheOversizedEvent() {
-        val budget = StructuralTraceBudget(
-            maxNodes = 10,
-            maxBytesPerScan = 1_000,
-            maxDurationMs = 2_000,
-        )
+        val budget =
+            StructuralTraceBudget(
+                maxNodes = 10,
+                maxBytesPerScan = 1_000,
+                maxDurationMs = 2_000,
+            )
         val recorder = recorder(budget = budget)
 
         assertTrue(recorder.record(event(nodeId = "node-0")))
@@ -80,12 +83,13 @@ class StructuralTraceRecorderTest {
     @Test
     fun durationLimitStopsRecordingOnly() {
         var nowNanos = 0L
-        val recorder = StructuralTraceRecorder(
-            scanId = "scan-duration",
-            startedAtEpochMs = 1L,
-            budget = StructuralTraceBudget(maxDurationMs = 2L),
-            nanoTime = { nowNanos },
-        )
+        val recorder =
+            StructuralTraceRecorder(
+                scanId = "scan-duration",
+                startedAtEpochMs = 1L,
+                budget = StructuralTraceBudget(maxDurationMs = 2L),
+                nanoTime = { nowNanos },
+            )
 
         assertTrue(recorder.record(event(nodeId = "node-0")))
         nowNanos = 2_000_000L
@@ -100,9 +104,10 @@ class StructuralTraceRecorderTest {
     @Test
     fun observerExceptionIsContainedAndCounted() {
         val recorder = recorder()
-        val observer = StructuralTraceObserver {
-            throw IllegalStateException("observer failure")
-        }
+        val observer =
+            StructuralTraceObserver {
+                throw IllegalStateException("observer failure")
+            }
 
         recorder.notifyObserverSafely(observer, event(nodeId = "node-0"))
 
@@ -127,10 +132,11 @@ class StructuralTraceRecorderTest {
     @Test
     fun eventsWithoutNodeIdentityDoNotInventNodeCounts() {
         val recorder = recorder()
-        val event = StructuralTraceEvent(
-            stage = StructuralTraceStage.SNAPSHOT,
-            outcome = StructuralTraceOutcome.OBSERVED,
-        )
+        val event =
+            StructuralTraceEvent(
+                stage = StructuralTraceStage.SNAPSHOT,
+                outcome = StructuralTraceOutcome.OBSERVED,
+            )
 
         assertTrue(recorder.record(event))
         assertEquals(0, recorder.snapshot().knownNodeCount)
@@ -139,12 +145,14 @@ class StructuralTraceRecorderTest {
 
     @Test
     fun recorderRemainsStoppedAfterItsFirstTruncation() {
-        val recorder = recorder(
-            budget = StructuralTraceBudget(
-                maxNodes = 1,
-                maxBytesPerScan = 4_096,
-            ),
-        )
+        val recorder =
+            recorder(
+                budget =
+                    StructuralTraceBudget(
+                        maxNodes = 1,
+                        maxBytesPerScan = 4_096,
+                    ),
+            )
 
         assertTrue(recorder.record(event(nodeId = "node-0")))
         assertFalse(recorder.record(event(nodeId = "node-1")))
@@ -166,13 +174,14 @@ class StructuralTraceRecorderTest {
 
     @Test
     fun eventSizeUsesUtf8AndEscapedJsonBytes() {
-        val event = StructuralTraceEvent(
-            stage = StructuralTraceStage.SNAPSHOT,
-            outcome = StructuralTraceOutcome.OBSERVED,
-            nodeId = "a\"b\\c\n",
-            parentId = "é",
-            reason = StructuralTraceReason.UNKNOWN,
-        )
+        val event =
+            StructuralTraceEvent(
+                stage = StructuralTraceStage.SNAPSHOT,
+                outcome = StructuralTraceOutcome.OBSERVED,
+                nodeId = "a\"b\\c\n",
+                parentId = "é",
+                reason = StructuralTraceReason.UNKNOWN,
+            )
         val expectedJson =
             """{"stage":"SNAPSHOT","outcome":"OBSERVED","nodeId":"a\"b\\c\n","parentId":"é","reason":"UNKNOWN"}"""
 
