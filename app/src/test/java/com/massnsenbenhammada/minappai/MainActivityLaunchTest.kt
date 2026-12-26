@@ -2,7 +2,9 @@ package com.massnsenbenhammada.minappai
 
 import android.view.ViewGroup
 import android.view.WindowInsetsController
+import android.widget.Button
 import android.widget.LinearLayout
+import android.widget.ScrollView
 import android.widget.TextView
 import com.massnsenbenhammada.minappai.core.FoundationStatus
 import org.junit.Assert.assertEquals
@@ -18,7 +20,7 @@ import org.robolectric.annotation.Config
 @Config(sdk = [35])
 class MainActivityLaunchTest {
     @Test
-    fun mainActivityLaunchesAndShowsOnlyRequiredControls() {
+    fun mainActivityLaunchesWithScrollableContentAndRequiredControls() {
         val controller = Robolectric.buildActivity(MainActivity::class.java)
         controller.setup()
 
@@ -28,11 +30,15 @@ class MainActivityLaunchTest {
 
             assertNotNull(content)
             assertEquals(1, content.childCount)
-            val layout = content.getChildAt(0) as LinearLayout
-            assertEquals(5, layout.childCount)
+            val scrollView = content.getChildAt(0) as ScrollView
+            assertTrue(scrollView.isFillViewport)
+
+            val layout = scrollView.getChildAt(0) as LinearLayout
+            assertEquals(6, layout.childCount)
             val status = layout.getChildAt(0) as TextView
             assertEquals(FoundationStatus.MESSAGE, status.text.toString())
             assertEquals("foundation-status", status.tag)
+            assertEquals("نسخ جميع النتائج", (layout.getChildAt(4) as Button).text.toString())
 
             val appearance = activity.window.insetsController?.systemBarsAppearance ?: 0
             assertTrue(appearance.and(WindowInsetsController.APPEARANCE_LIGHT_STATUS_BARS) != 0)
