@@ -1,0 +1,137 @@
+package com.massnsenbenhammada.minappai
+
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
+import org.junit.Test
+
+class StructuralTraceRecorderTest {
+    @Test
+    fun defaultBudgetMatchesApprovedLimits() {
+        val budget = StructuralTraceBudget()
+
+        assertEquals(120, budget.maxNodes)
+        assertEquals(64 * 1024, budget.maxBytesPerScan)
+        assertEquals(2_000L, budget.maxDurationMs)
+        assertEquals(10, budget.maxScans)
+        assertEquals(256 * 1024, budget.maxTotalBytes)
+    }
+
+    @Test
+    fun scanIdsKeepIdenticalNodeIdsIsolated() {
+        val first = recorder("scan-a")
+        val second = recorder("scan-b")
+        val event = event(nodeId = "node-0")
+
+        assertTrue(first.record(event))
+        assertTrue(second.record(event))
+
+        assertEquals("scan-a", first.snapshot().scanId)
+        assertEquals("scan-b", second.snapshot().scanId)
+        assertEquals(1, first.snapshot().knownNodeCount)
+        assertEquals(1, second.snapshot().knownNodeCount)
+    }
+
+    @Test
+    fun nodeLimitCountsDistinctNodeIdsAndReportsTheFirstUnrecordedKnownNode() {
+        val recorder = recorder(
+            budget = StructuralTraceBudget(
+                maxNodes = 1,
+                maxBytesPerScan = 4_096,
+                maxDurationMs = 2_000,
+            ),
+        )
+
+        assertTrue(recorder.record(event(nodeId = "node-0")))
+        assertTrue(recorder.record(event(nodeId = "node-0", stage = StructuralTraceStage.COLLECT)))
+        assertFalse(recorder.record(event(nodeId = "node-1")))
+
+        val snapshot = recorder.snapshot()
+        assertEquals(2, snapshot.events.size)
+        assertEquals(2, snapshot.knownNodeCount)
+        assertEquals(StructuralTraceStatus.TRUNCATED, snapshot.status)
+        assertEquals(StructuralTraceTruncationReason.NODE_LIMIT, snapshot.truncation?.reason)
+        assertNull(snapshot.unknownNodeCount)
+    }
+
+    @Test
+    fun byteLimitTruncatesWithoutAppendingTheOversizedEvent() {
+        val budget = StructuralTraceBudget(
+            maxNodes = 10,
+            maxBytesPerScan = 100,
+            maxDurationMs = 2_000,
+        )
+        val recorder = recorder(budget = budget)
+
+        assertTrue(recorder.record(event(nodeId = "node-0")))
+        assertFalse(recorder.record(event(nodeId = "node-" + "x".repeat(100))))
+
+        val snapshot = recorder.snapshot()
+        assertEquals(1, snapshot.events.size)
+        assertEquals(StructuralTraceTruncationReason.JSON_SIZE_LIMIT, snapshot.truncation?.reason)
+        assertEquals(2, snapshot.knownNodeCount)
+    }
+
+    @Test
+    fun durationLimitStopsRecordingOnly() {
+        var nowNanos = 0L
+        val recorder = StructuralTraceRecorder(
+            scanId = "scan-duration",
+            startedAtEpochMs = 1L,
+            budget = StructuralTraceBudget(maxDurationMs = 2L),
+            nanoTime = { nowNanos },
+        )
+
+        assertTrue(recorder.record(event(nodeId = "node-0")))
+        nowNanos = 2_000_000L
+        assertFalse(recorder.record(event(nodeId = "node-1")))
+
+        val snapshot = recorder.snapshot()
+        assertEquals(1, snapshot.events.size)
+        assertEquals(StructuralTraceTruncationReason.DURATION_LIMIT, snapshot.truncation?.reason)
+        assertEquals(2, snapshot.knownNodeCount)
+    }
+
+    @Test
+    fun observerExceptionIsContainedAndCounted() {
+        val recorder = recorder()
+        val observer = StructuralTraceObserver {
+            throw IllegalStateException("observer failure")
+        }
+
+        recorder.notifyObserverSafely(observer, event(nodeId = "node-0"))
+
+        assertTrue(recorder.record(event(nodeId = "node-0")))
+        assertEquals(1, recorder.snapshot().observerFailureCount)
+        assertEquals(1, recorder.snapshot().events.size)
+    }
+
+    @Test
+    fun absentObserverIsANoOp() {
+        val recorder = recorder()
+
+        recorder.notifyObserverSafely(null, event(nodeId = "node-0"))
+
+        assertEquals(0, recorder.snapshot().observerFailureCount)
+        assertTrue(recorder.snapshot().events.isEmpty())
+    }
+
+    private fun recorder(
+        scanId: String = "scan-test",
+        budget: StructuralTraceBudget = StructuralTraceBudget(),
+    ) = StructuralTraceRecorder(
+        scanId = scanId,
+        startedAtEpochMs = 1L,
+        budget = budget,
+    )
+
+    private fun event(
+        nodeId: String,
+        stage: StructuralTraceStage = StructuralTraceStage.SNAPSHOT,
+    ) = StructuralTraceEvent(
+        stage = stage,
+        outcome = StructuralTraceOutcome.OBSERVED,
+        nodeId = nodeId,
+    )
+}
