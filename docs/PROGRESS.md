@@ -76,19 +76,19 @@ Tasks:
 
 
 ## Phase 2 — Semantic Understanding
-**Status:** In progress. Explicitly authorized by the user on 2026-12-25. Working branch: `feature/phase2-semantic-understanding`, based directly on Phase 1 merge SHA `70caae6291f5e1495f9066fb09ee7e50df23b4ab`.
+**Status:** In progress. Phase 2 implementation PR #3 is merged; the user's three physical-device scans exposed additional false negatives. Corrective PR #5 is open on branch `fix/phase2-semantic-label-coverage`, based on current `main` SHA `7584f3c78fa997bf4fe5a3629936e4aa56f93110`. No merge or Phase 3 transition is authorized.
 
-**Approved direction:** Turn the read-only element metadata into an understandable, evidence-backed description of the visible interface. Interpret visible labels and Android element types in Arabic and English; derive a probable UI role and intent; expose confidence and the textual evidence; flag high-consequence intents (purchase, transfer/withdrawal, deletion, sharing, and authentication) as requiring review/approval. This phase remains observational: it must not click, type, gesture, submit, publish, purchase, transfer, or delete anything.
+**Approved direction:** Turn the read-only element metadata into an understandable, evidence-backed description of the visible interface. Interpret visible labels and Android element types in Arabic, English, and French; derive a probable UI role and intent; expose confidence and the textual evidence; flag high-consequence intents (purchase, transfer/withdrawal, deletion, sharing, and authentication) as requiring review/approval. This phase remains observational: it must not click, type, gesture, submit, publish, purchase, transfer, or delete anything.
 
 **Phase 2 implementation boundary (current increment):** The first vertical slice classifies each extracted element using its visible label, class/type, and clickable flag. It is a deterministic local heuristic, not an LLM and not full screen-level contextual reasoning. Confidence values are heuristic indicators, not statistically calibrated probabilities. Unknown labels must remain unknown/display-only; never invent a specific action from weak evidence. No screen text is uploaded or sent to an external service.
 
 **Acceptance criteria:**
 - Produce a semantic role for visible elements (button, link, input, checkable, text, or unknown).
-- Infer only a probable intent from explicit Arabic/English label evidence; otherwise return display/unknown.
-- Return a confidence indicator and human-readable evidence for each interpretation.
+- Infer only a probable intent from explicit Arabic/French/English label evidence; otherwise return display/unknown. Generic destination nouns may imply navigation only when Android reports the element clickable.
+- Return a heuristic confidence indicator and human-readable evidence for each interpretation; display the detected language and explain observed clickability. The UI must state that the score is approximate, not a statistical probability.
 - Mark consequential intents as review-required; this is a warning only and does not enable execution.
-- Display semantic labels alongside the original local inspection history without changing the Phase 1 extraction contract or persistence schema.
-- Add unit tests for Arabic and English labels, role classification, unknown labels, and risk flags.
+- Display semantic labels, language, and evidence alongside the original local inspection history in a scrollable history region without changing the Phase 1 extraction contract or persistence schema.
+- Add unit tests for Arabic, French, and English labels, role classification, reward-claim and exchange intents, clickable-only destinations, static headings, unknown labels, and risk flags.
 - Preserve all Phase 1 privacy, package gating, sensitive-field exclusion, local-only storage, and read-only constraints.
 - All eight CI checks must pass on the exact final PR head; then obtain user approval before merge or any Phase 3 work.
 
@@ -96,8 +96,11 @@ Tasks:
 - [x] Implement and CI-verify semantic role/intent/risk interpretation for Arabic and English labels.
 - [x] Add regression tests for known intents, unknown labels, confidence bounds, and approval-required risk flags (unit tests PASS in run #51753395473).
 - [x] Display semantic interpretation in the local history without changing stored raw inspection records (Build APK and Android Lint PASS in run #51753395473).
-- [ ] Validate the interpretation on a physical Android device using synthetic/non-sensitive test labels; record false positives and unknowns.
-- [x] Pass all 8 CI jobs on PR head `b22b4135ba18199154224660396e7025b5dc4435` (run #51753395473, 8/8 PASS); debug APK artifact produced. Physical-device validation and merge approval remain pending.
+- [ ] Validate the corrected interpretation on a physical Android device using non-sensitive Arabic, French, and English labels; record false positives and unknowns. Three live Mini App scans have been reviewed, but the corrected APK has not yet been re-tested.
+- [ ] Verify French reward-claim/exchange vocabulary and clickable-only destination labels on the corrected build (PR #5).
+- [ ] Verify evidence/language display and the approximate-score notice in the scrollable local history.
+- [x] Pass all 8 downstream CI jobs plus the required ODRCA-Plus preflight on exact final PR #5 head `b326f58e6e949cba97b9a2441c82ceaf807e28de` (run #51796163904; all jobs PASS). This verifies CI only; corrected APK device validation and explicit merge approval remain pending.
+- [x] Pass all 8 CI jobs on PR #3 head `b22b4135ba18199154224660396e7025b5dc4435` (run #51753395473, 8/8 PASS); this verifies the original Phase 2 increment only, not the corrective PR #5 changes.
 
 ## Approved product direction — future task automation (2026-12-25)
 
@@ -134,3 +137,43 @@ The user can configure multiple primary apps and their order. The agent processe
 - **Very complex tasks:** nested Mini App workflows and child-task orchestration, after the simple task engine is stable and tested.
 
 The current Phase 2 status and its existing acceptance evidence are unchanged by this product-scope decision. No future phase is started or marked complete by this documentation update.
+
+
+## 2026-12-25 — ODRCA-Plus: split semantic classifier after LargeClass failure
+
+- **Observe:** PR #5 head `95d86a157b8f3943ecb903bcd2a115778bc08a9c` failed in run #51821056878. The required preflight log identifies `SemanticUnderstanding.kt:66:8 Class SemanticUnderstanding is too large [LargeClass]`. All downstream jobs were skipped; they are not passes. The preflight formatter-diff check itself completed successfully.
+- **Correlate:** the single 715-line object combined curated intent vocabulary, clickable-only destination policy, language markers, normalization, language detection, role classification, intent resolution, context analysis, evidence generation, and confidence scoring. These responsibilities are independently testable and do not belong in one class.
+- **Diagnose:** the root cause is excessive responsibility and class size in `SemanticUnderstanding`, not a Detekt configuration issue. No suppression, exclusion, or threshold change is justified.
+- **Predictive risk:** extraction can accidentally change rule ordering, normalized phrase boundaries, risk labels, language fallback, context scoring, or the independent Android clickability signal. Mitigation: preserve rule order and formulas; keep the lexical vocabulary separate from language vocabulary; retain the existing end-to-end tests; add explicit counterexamples for non-clickable reward intent and the distinct purchase meaning of `COMMANDER`. No dependency, manifest, persistence, privacy, or execution behavior is changed.
+- **Repair:** extracted `SemanticModels`, `SemanticLexicon`, `LanguageLexicon`, `SemanticTextNormalizer`, `LanguageDetector`, `IntentClassifier`, and `ContextAnalyzer`. `SemanticUnderstanding` is now a small composition facade. Added regression tests proving that semantic intent does not imply clickability and that `COMMANDER` remains PURCHASE rather than CLAIM_REWARD.
+- **Regression prevention:** all prior observed French/Arabic/English tests remain in `SemanticUnderstandingTest`; the new counterexamples protect the two most important semantic boundaries. No task execution or UI interaction was introduced.
+- **Confirm:** pending. Latest code head at this record is `03402f2a37e25126874c02029852001c8cb6b506`; a complete ODRCA-Plus preflight and all eight downstream CI jobs must pass on the exact final head. The prior run #51821056878 is a failure on the pre-refactor SHA and cannot validate this repair. No corrected APK/device validation is requested until a successful current build exists.
+- **Record:** PR #5 remains open and unmerged. `main` remains `7584f3c78fa997bf4fe5a3629936e4aa56f93110`. PR #6 is documentation-only and remains open as Draft; its last observed run #51821122684 passed on its own head, not on PR #5.
+
+
+- **Formatting preflight follow-up:** run #51828571157 on intermediate head `f2b04b9ab23994ad8d7acaa7384f85eab839f3d8` stopped because `ktlintFormat` would make four formatting-only changes in `SemanticLexicon.kt`, `SemanticModels.kt`, `SemanticTextNormalizer.kt`, and `SemanticUnderstanding.kt`. All eight downstream jobs were skipped. Applied exactly those formatter-reported changes without changing behavior or rules. Latest source head before this documentation update: `2125ccf1973541111aa88dd7a89053705bc8d342`. Final-head CI remains pending.
+
+
+## 2026-12-25 — ODRCA-Plus: language fallback regression found by unit tests
+
+- **Observe:** run #51828900117 on intermediate head `fa8e21ec95028a83e87809c4c6b2f1f6c33c11a2` passed the required preflight, Detekt, ktlint, Android Lint, APK build, Semgrep, and secret scanning. Unit tests reported 2 failures out of 39; Kover failed downstream because the unit-test task failed.
+- **Correlate:** both failures involved a matched intent marker whose language was UNKNOWN (`pointer`) while the full visible label or section description contained clear French markers.
+- **Diagnose:** the Elvis fallback treated `SemanticLanguage.UNKNOWN` as a non-null result, so it never evaluated the full element text or context. This was a language-fallback control-flow defect, not missing French vocabulary or a test-environment issue.
+- **Predictive risk:** changing fallback order could mislabel short ambiguous markers. Mitigation: accept the marker language only when it is not UNKNOWN; otherwise try the complete element text, then section title/description. If all remain ambiguous, preserve UNKNOWN. Intent, role, risk, confidence, clickability, and execution boundaries remain unchanged.
+- **Repair:** PR #5 now applies `.takeUnless { it == SemanticLanguage.UNKNOWN }` to the marker-derived language before falling back to the full text and context. Existing regression tests cover both reported examples.
+- **Confirm:** Android CI run #51830124143 passed on exact PR #5 head `a62e25dc2dff3c1721f5842ed07c63464aae84e9`: ODRCA-Plus preflight and all eight downstream jobs PASS (9/9). The earlier unit-test failure and dependent Kover failure remain recorded as regression evidence on their intermediate SHA; they are not current failures. Corrected APK physical-device/Telegram validation remains pending. PR #5 remains open/unmerged; `main` is unchanged; no Phase 3 transition is authorized.
+
+
+## 2026-12-25 — Winter-event card navigation regression
+- Added a narrow, reviewed disambiguation for the observed clickable `Active ÉVÉNEMENT D'HIVER ...` composite card: it is NAVIGATE because tapping it opens the event page; `Active` alone remains ACTIVATE.
+- Added regression coverage for clickable composite navigation, standalone activation, and non-clickable static display.
+- This is a semantic-classification correction only. It does not add click execution or mark Phase 2 complete.
+- Final-head CI is pending; no Phase transition or PR merge is claimed.
+
+
+## 2026-12-25 — ODRCA-Plus: final-head CI gate result for winter-event correction
+
+- **Observe:** Android CI run #51858101699 was created for PR #5 head `3737f41783ad22119afbf24e10024c6499be7a56`. The required ODRCA-Plus preflight failed; all eight downstream jobs were skipped.
+- **Evidence limitation:** GitHub's job response returned `steps: null` and `logs_url: null`; fetching the log returned a BlobNotFound 404 and no job-step summaries. Therefore the exact failing preflight command/output is unavailable through the current GitHub connection.
+- **Diagnose:** root cause is not yet established. Do not infer a formatting, Detekt, compiler, or source defect from the failed gate alone.
+- **Confirm:** this SHA is not accepted. Do not merge PR #5, do not start a new phase, and do not request device validation. Obtain the exact preflight error output before the next repair. Re-run all required checks on the eventual final PR head.

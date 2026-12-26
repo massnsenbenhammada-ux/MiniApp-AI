@@ -12,6 +12,7 @@ import android.view.WindowInsets
 import android.view.WindowInsetsController
 import android.widget.Button
 import android.widget.LinearLayout
+import android.widget.ScrollView
 import android.widget.TextView
 import com.massnsenbenhammada.minappai.core.FoundationStatus
 import java.text.DateFormat
@@ -66,7 +67,7 @@ class MainActivity : Activity() {
                 }
             },
         )
-        content.addView(historyView)
+        addScrollableHistory(content)
         setContentView(content)
 
         requestNotificationPermission()
@@ -123,17 +124,40 @@ class MainActivity : Activity() {
                 records.joinToString("\n\n") { record ->
                     val timestamp = DateFormat.getDateTimeInstance().format(Date(record.timestamp))
                     val elements =
-                        record.elements.take(HISTORY_ELEMENTS_TO_SHOW).joinToString("\n") { element ->
+                        record.elements.take(HISTORY_ELEMENTS_TO_SHOW).joinToString("\n\n") { element ->
                             val meaning = SemanticUnderstanding.interpret(element)
-                            meaning.role.label +
-                                " | " + meaning.intent.label +
-                                " | " + meaning.risk.label +
-                                " | الثقة: " + (meaning.confidence * 100).toInt() + "% | " + element.text
+                            val summary =
+                                listOf(
+                                    meaning.role.label,
+                                    meaning.intent.label,
+                                    meaning.risk.label,
+                                    "مؤشر تقريبي: " + (meaning.confidence * 100).toInt() + "%",
+                                    meaning.language.label,
+                                    element.text,
+                                ).joinToString(" | ")
+                            summary + "\nالدليل: " + meaning.evidence
                         }
                     timestamp + "\n" + if (elements.isBlank()) "لم يُستخرج نص ظاهر." else elements
                 }
             }
-        historyView.text = store.status() + "\n\n" + history
+        historyView.text =
+            store.status() + "\n\nمؤشر التصنيف تقريبي وليس احتمالاً إحصائياً.\n\n" + history
+    }
+
+    private fun addScrollableHistory(content: LinearLayout) {
+        val historyScrollView =
+            ScrollView(this).apply {
+                isFillViewport = true
+                addView(historyView)
+            }
+        content.addView(
+            historyScrollView,
+            LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT,
+                0,
+                1f,
+            ),
+        )
     }
 
     private fun configureStatusBar() {
