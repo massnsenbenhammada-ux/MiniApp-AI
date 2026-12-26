@@ -42,8 +42,8 @@ internal enum class StructuralTraceStatus {
 }
 
 /**
- * Per-scan limits are enforced by [StructuralTraceRecorder].
- * maxScans and maxTotalBytes are shared policy limits reserved for the P1-D store.
+ * Per-scan event-payload limits are enforced by [StructuralTraceRecorder].
+ * The P1-D store must also account for the persisted snapshot envelope, maxScans, and maxTotalBytes.
  */
 internal data class StructuralTraceBudget(
     val maxNodes: Int = DEFAULT_MAX_NODES,
@@ -116,6 +116,7 @@ internal data class StructuralTraceSnapshot(
     val truncation: StructuralTraceTruncation?,
     val knownNodeCount: Int,
     val unknownNodeCount: Int?,
+    /** UTF-8 size of the events JSON array, including brackets and separators. */
     val serializedBytes: Int,
     val observerFailureCount: Int,
 )
