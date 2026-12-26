@@ -354,7 +354,7 @@ object SemanticUnderstanding {
         if (!element.parentId.isNullOrBlank()) score += PARENT_ID_STRUCTURAL_WEIGHT
         val bounds = element.boundsInScreen
         if (bounds != null && bounds.right > bounds.left && bounds.bottom > bounds.top) score += BOUNDS_STRUCTURAL_WEIGHT
-        if (!element.sectionId.isNullOrBlank()) score += 0.25f
+        if (!element.sectionId.isNullOrBlank()) score += SECTION_ID_STRUCTURAL_WEIGHT
         return score.coerceIn(0f, 1f)
     }
 
