@@ -84,22 +84,29 @@ internal data class StructuralTraceEvent(
     val parentId: String? = null,
     val reason: StructuralTraceReason? = null,
 ) {
-    internal fun serializedSizeBytes(): Int = toJson().toByteArray(Charsets.UTF_8).size
+    /**
+     * Returns the exact UTF-8 JSON size, or null as soon as [maxBytes] is exceeded.
+     * Counts escaped JSON directly without building an intermediate JSON string.
+     */
+    internal fun serializedSizeBytes(maxBytes: Int = Int.MAX_VALUE): Int? {
+        require(maxBytes >= 0)
 
-    private fun toJson(): String =
-        buildString {
-            append("{\"stage\":")
-            append(stage.name.toJsonString())
-            append(",\"outcome\":")
-            append(outcome.name.toJsonString())
-            append(",\"nodeId\":")
-            append(nodeId?.toJsonString() ?: "null")
-            append(",\"parentId\":")
-            append(parentId?.toJsonString() ?: "null")
-            append(",\"reason\":")
-            append(reason?.name?.toJsonString() ?: "null")
-            append('}')
-        }
+        val counter = BoundedJsonSizeCounter(maxBytes)
+        val withinLimit =
+            counter.addAscii("{\"stage\":") &&
+                counter.addJsonString(stage.name) &&
+                counter.addAscii(",\"outcome\":") &&
+                counter.addJsonString(outcome.name) &&
+                counter.addAscii(",\"nodeId\":") &&
+                counter.addNullableJsonString(nodeId) &&
+                counter.addAscii(",\"parentId\":") &&
+                counter.addNullableJsonString(parentId) &&
+                counter.addAscii(",\"reason\":") &&
+                counter.addNullableJsonString(reason?.name) &&
+                counter.addAscii("}")
+
+        return if (withinLimit) counter.size else null
+    }
 }
 
 internal data class StructuralTraceTruncation(
@@ -127,34 +134,59 @@ internal fun interface StructuralTraceObserver {
 }
 
 private const val JSON_CONTROL_CHARACTER_LIMIT = 0x20
-private const val JSON_UNICODE_ESCAPE_RADIX = 16
-private const val JSON_UNICODE_ESCAPE_WIDTH = 4
+private const val JSON_UTF8_ONE_BYTE_MAX = 0x7F
+private const val JSON_UTF8_TWO_BYTE_MAX = 0x7FF
 
-private fun String.toJsonString(): String =
-    buildString {
-        append('"')
-        for (character in this@toJsonString) {
-            when (character) {
-                '"' -> append("\\\"")
-                '\\' -> append("\\\\")
-                '\b' -> append("\\b")
-                '\u000C' -> append("\\f")
-                '\n' -> append("\\n")
-                '\r' -> append("\\r")
-                '\t' -> append("\\t")
-                else -> {
-                    if (character.code < JSON_CONTROL_CHARACTER_LIMIT) {
-                        append("\\u")
-                        append(
-                            character.code
-                                .toString(JSON_UNICODE_ESCAPE_RADIX)
-                                .padStart(JSON_UNICODE_ESCAPE_WIDTH, '0'),
-                        )
-                    } else {
-                        append(character)
+private class BoundedJsonSizeCounter(
+    private val maxBytes: Int,
+) {
+    var size: Int = 0
+        private set
+
+    fun addAscii(value: String): Boolean = add(value.length)
+
+    fun addNullableJsonString(value: String?): Boolean =
+        if (value == null) {
+            addAscii("null")
+        } else {
+            addJsonString(value)
+        }
+
+    fun addJsonString(value: String): Boolean {
+        var withinLimit = add(2)
+        var index = 0
+        while (index < value.length && withinLimit) {
+            val character = value[index]
+            val byteCount =
+                when (character) {
+                    '"', '\\', '\b', '\u000C', '\n', '\r', '\t' -> 2
+                    else -> {
+                        when {
+                            character.code < JSON_CONTROL_CHARACTER_LIMIT -> 6
+                            Character.isHighSurrogate(character) &&
+                                index + 1 < value.length &&
+                                Character.isLowSurrogate(value[index + 1]) -> {
+                                index += 1
+                                4
+                            }
+                            Character.isSurrogate(character) -> 1
+                            character.code <= JSON_UTF8_ONE_BYTE_MAX -> 1
+                            character.code <= JSON_UTF8_TWO_BYTE_MAX -> 2
+                            else -> 3
+                        }
                     }
                 }
-            }
+            withinLimit = add(byteCount)
+            index += 1
         }
-        append('"')
+        return withinLimit
     }
+
+    private fun add(byteCount: Int): Boolean =
+        if (byteCount > maxBytes - size) {
+            false
+        } else {
+            size += byteCount
+            true
+        }
+}

@@ -71,15 +71,14 @@ internal class StructuralTraceRecorder(
         event: StructuralTraceEvent,
         newNodeId: String?,
     ): Boolean {
-        val eventBytes = event.serializedSizeBytes()
         val separatorBytes = if (events.isEmpty()) 0 else 1
-        val additionalBytes = eventBytes + separatorBytes
-        if (
-            additionalBytes >
+        val remainingBytes =
             budget.maxBytesPerScan -
-            StructuralTraceBudget.MAX_SNAPSHOT_ENVELOPE_BYTES -
-            serializedBytes
-        ) {
+                StructuralTraceBudget.MAX_SNAPSHOT_ENVELOPE_BYTES -
+                serializedBytes -
+                separatorBytes
+        val eventBytes = event.serializedSizeBytes(remainingBytes)
+        if (eventBytes == null) {
             truncate(
                 reason = StructuralTraceTruncationReason.JSON_SIZE_LIMIT,
                 stage = event.stage,
@@ -90,7 +89,7 @@ internal class StructuralTraceRecorder(
 
         events += event
         if (newNodeId != null) observedNodeIds += newNodeId
-        serializedBytes += additionalBytes
+        serializedBytes += eventBytes + separatorBytes
         return true
     }
 

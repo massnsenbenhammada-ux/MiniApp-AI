@@ -210,7 +210,61 @@ class StructuralTraceRecorderTest {
         val expectedJson =
             """{"stage":"SNAPSHOT","outcome":"OBSERVED","nodeId":"a\"b\\c\n","parentId":"é","reason":"UNKNOWN"}"""
 
-        assertEquals(expectedJson.toByteArray(Charsets.UTF_8).size, event.serializedSizeBytes())
+        val expectedBytes = expectedJson.toByteArray(Charsets.UTF_8).size
+
+        assertEquals(expectedBytes, event.serializedSizeBytes(maxBytes = expectedBytes))
+    }
+
+    @Test
+    fun durationLimitTakesPriorityWhenNodeLimitIsAlsoExceeded() {
+        var nowNanos = 0L
+        val recorder =
+            StructuralTraceRecorder(
+                scanId = "scan-priority",
+                startedAtEpochMs = 1L,
+                budget =
+                    StructuralTraceBudget(
+                        maxNodes = 1,
+                        maxBytesPerScan = 4_096,
+                        maxDurationMs = 2L,
+                    ),
+                nanoTime = { nowNanos },
+            )
+
+        assertTrue(recorder.record(event(nodeId = "node-0")))
+        nowNanos = 2_000_000L
+        assertFalse(recorder.record(event(nodeId = "node-1")))
+
+        assertEquals(
+            StructuralTraceTruncationReason.DURATION_LIMIT,
+            recorder.snapshot().truncation?.reason,
+        )
+        assertEquals(2, recorder.snapshot().knownNodeCount)
+    }
+
+    @Test
+    fun oversizedIdentityIsRejectedWithinTheSuppliedByteLimit() {
+        val event = event(nodeId = "x".repeat(1_000_000))
+
+        assertNull(event.serializedSizeBytes(maxBytes = 1_000))
+    }
+
+    @Test
+    fun boundedJsonSizeMatchesUtf8ForUnicodeAndEscapes() {
+        val event =
+            StructuralTraceEvent(
+                stage = StructuralTraceStage.SNAPSHOT,
+                outcome = StructuralTraceOutcome.OBSERVED,
+                nodeId = "é😀\n\\" + '\u0001',
+                parentId = "العربية",
+                reason = StructuralTraceReason.UNKNOWN,
+            )
+        val expectedJson =
+            """{"stage":"SNAPSHOT","outcome":"OBSERVED","nodeId":"é😀\n\\\u0001","parentId":"العربية","reason":"UNKNOWN"}"""
+        val expectedBytes = expectedJson.toByteArray(Charsets.UTF_8).size
+
+        assertEquals(expectedBytes, event.serializedSizeBytes(maxBytes = expectedBytes))
+        assertNull(event.serializedSizeBytes(maxBytes = expectedBytes - 1))
     }
 
     @Test
