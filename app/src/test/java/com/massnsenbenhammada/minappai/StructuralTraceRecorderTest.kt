@@ -59,19 +59,22 @@ class StructuralTraceRecorderTest {
     fun byteLimitTruncatesWithoutAppendingTheOversizedEvent() {
         val budget = StructuralTraceBudget(
             maxNodes = 10,
-            maxBytesPerScan = 100,
+            maxBytesPerScan = 1_000,
             maxDurationMs = 2_000,
         )
         val recorder = recorder(budget = budget)
 
         assertTrue(recorder.record(event(nodeId = "node-0")))
-        assertFalse(recorder.record(event(nodeId = "node-" + "x".repeat(100))))
+        assertFalse(recorder.record(event(nodeId = "node-" + "x".repeat(1_000))))
 
         val snapshot = recorder.snapshot()
         assertEquals(1, snapshot.events.size)
         assertEquals(StructuralTraceTruncationReason.JSON_SIZE_LIMIT, snapshot.truncation?.reason)
         assertEquals(2, snapshot.knownNodeCount)
-        assertTrue(snapshot.serializedBytes <= budget.maxBytesPerScan)
+        assertTrue(
+            snapshot.serializedBytes <=
+                budget.maxBytesPerScan - StructuralTraceBudget.MAX_SNAPSHOT_ENVELOPE_BYTES,
+        )
     }
 
     @Test
@@ -136,7 +139,8 @@ class StructuralTraceRecorderTest {
     @Test
     fun invalidBudgetsAreRejected() {
         assertIllegalArgument { StructuralTraceBudget(maxNodes = 0) }
-        assertIllegalArgument { StructuralTraceBudget(maxBytesPerScan = 1) }
+        assertIllegalArgument { StructuralTraceBudget(maxBytesPerScan = 513) }
+        assertIllegalArgument { StructuralTraceRecorder("bad scan id", 1L) }
         assertIllegalArgument { StructuralTraceBudget(maxDurationMs = 0L) }
         assertIllegalArgument { StructuralTraceBudget(maxScans = 0) }
         assertIllegalArgument { StructuralTraceBudget(maxTotalBytes = 0) }
