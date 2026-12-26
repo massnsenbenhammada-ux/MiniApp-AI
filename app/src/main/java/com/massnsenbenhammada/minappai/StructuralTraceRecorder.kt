@@ -20,54 +20,78 @@ internal class StructuralTraceRecorder(
 
     @Synchronized
     fun record(event: StructuralTraceEvent): Boolean {
-        var recorded = false
+        if (truncation != null) return false
 
-        if (truncation == null) {
-            val elapsedNanos = (nanoTime() - startedAtNanos).coerceAtLeast(0L)
-            if (
-                elapsedNanos >=
-                budget.maxDurationMs * StructuralTraceBudget.NANOS_PER_MILLISECOND
-            ) {
-                truncate(
-                    reason = StructuralTraceTruncationReason.DURATION_LIMIT,
-                    stage = event.stage,
-                    additionalKnownNode = event.nodeId?.takeIf(String::isNotBlank),
-                )
-            } else {
-                val newNodeId =
-                    event.nodeId?.takeIf(String::isNotBlank)?.takeIf { it !in observedNodeIds }
-                if (newNodeId != null && observedNodeIds.size >= budget.maxNodes) {
-                    truncate(
-                        reason = StructuralTraceTruncationReason.NODE_LIMIT,
-                        stage = event.stage,
-                        additionalKnownNode = newNodeId,
-                    )
-                } else {
-                    val eventBytes = event.serializedSizeBytes()
-                    val separatorBytes = if (events.isEmpty()) 0 else 1
-                    val additionalBytes = eventBytes + separatorBytes
-                    if (
-                        additionalBytes >
-                        budget.maxBytesPerScan -
-                        StructuralTraceBudget.MAX_SNAPSHOT_ENVELOPE_BYTES -
-                        serializedBytes
-                    ) {
-                        truncate(
-                            reason = StructuralTraceTruncationReason.JSON_SIZE_LIMIT,
-                            stage = event.stage,
-                            additionalKnownNode = newNodeId,
-                        )
-                    } else {
-                        events += event
-                        if (newNodeId != null) observedNodeIds += newNodeId
-                        serializedBytes += additionalBytes
-                        recorded = true
-                    }
-                }
-            }
+        return recordWithinLimits(event)
+    }
+
+    private fun recordWithinLimits(event: StructuralTraceEvent): Boolean =
+        !truncateIfDurationLimit(event) && recordWithinNodeAndByteLimits(event)
+
+    private fun recordWithinNodeAndByteLimits(event: StructuralTraceEvent): Boolean {
+        val newNodeId =
+            event.nodeId?.takeIf(String::isNotBlank)?.takeIf { it !in observedNodeIds }
+
+        return !truncateIfNodeLimit(event, newNodeId) &&
+            recordWithinJsonSizeLimit(event, newNodeId)
+    }
+
+    private fun truncateIfDurationLimit(event: StructuralTraceEvent): Boolean {
+        val elapsedNanos = (nanoTime() - startedAtNanos).coerceAtLeast(0L)
+        if (
+            elapsedNanos <
+            budget.maxDurationMs * StructuralTraceBudget.NANOS_PER_MILLISECOND
+        ) {
+            return false
         }
 
-        return recorded
+        truncate(
+            reason = StructuralTraceTruncationReason.DURATION_LIMIT,
+            stage = event.stage,
+            additionalKnownNode = event.nodeId?.takeIf(String::isNotBlank),
+        )
+        return true
+    }
+
+    private fun truncateIfNodeLimit(
+        event: StructuralTraceEvent,
+        newNodeId: String?,
+    ): Boolean {
+        if (newNodeId == null || observedNodeIds.size < budget.maxNodes) return false
+
+        truncate(
+            reason = StructuralTraceTruncationReason.NODE_LIMIT,
+            stage = event.stage,
+            additionalKnownNode = newNodeId,
+        )
+        return true
+    }
+
+    private fun recordWithinJsonSizeLimit(
+        event: StructuralTraceEvent,
+        newNodeId: String?,
+    ): Boolean {
+        val eventBytes = event.serializedSizeBytes()
+        val separatorBytes = if (events.isEmpty()) 0 else 1
+        val additionalBytes = eventBytes + separatorBytes
+        if (
+            additionalBytes >
+            budget.maxBytesPerScan -
+            StructuralTraceBudget.MAX_SNAPSHOT_ENVELOPE_BYTES -
+            serializedBytes
+        ) {
+            truncate(
+                reason = StructuralTraceTruncationReason.JSON_SIZE_LIMIT,
+                stage = event.stage,
+                additionalKnownNode = newNodeId,
+            )
+            return false
+        }
+
+        events += event
+        if (newNodeId != null) observedNodeIds += newNodeId
+        serializedBytes += additionalBytes
+        return true
     }
 
     /**
