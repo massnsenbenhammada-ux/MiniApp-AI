@@ -39,14 +39,17 @@ internal class StructuralTraceScanSession(
     companion object {
         private val scanSequence = AtomicLong()
 
-        fun create(startedAtEpochMs: Long = System.currentTimeMillis()): StructuralTraceScanSession {
-            val scanId = "scan-$startedAtEpochMs-${scanSequence.incrementAndGet()}"
-            return StructuralTraceScanSession(
-                StructuralTraceRecorder(
-                    scanId = scanId,
-                    startedAtEpochMs = startedAtEpochMs,
-                ),
-            )
-        }
+        fun createOrNull(startedAtEpochMs: Long = System.currentTimeMillis()): StructuralTraceScanSession? =
+            try {
+                val scanId = "scan-$startedAtEpochMs-${scanSequence.incrementAndGet()}"
+                StructuralTraceScanSession(
+                    StructuralTraceRecorder(
+                        scanId = scanId,
+                        startedAtEpochMs = startedAtEpochMs,
+                    ),
+                )
+            } catch (_: Exception) {
+                null
+            }
     }
 }
