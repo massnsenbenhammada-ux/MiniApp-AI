@@ -26,15 +26,16 @@ internal object MainActivityLayout {
     ): MainActivityViews {
         val status = createStatusView(activity)
         val history = createHistoryView(activity)
-        val content = createContent(
-            activity,
-            status,
-            history,
-            onRequestNotificationPermission,
-            onOpenAccessibilitySettings,
-            onClearHistory,
-            onCopyAllResults,
-        )
+        val content =
+            createContent(
+                activity,
+                status,
+                history,
+                onRequestNotificationPermission,
+                onOpenAccessibilitySettings,
+                onClearHistory,
+                onCopyAllResults,
+            )
         return MainActivityViews(createScrollView(activity, content), status, history)
     }
 
@@ -70,24 +71,29 @@ internal object MainActivityLayout {
         addView(history)
     }
 
-    private fun createButton(activity: Activity, label: String, action: () -> Unit) =
-        Button(activity).apply {
-            text = label
-            setOnClickListener { action() }
-        }
+    private fun createButton(
+        activity: Activity,
+        label: String,
+        action: () -> Unit,
+    ) = Button(activity).apply {
+        text = label
+        setOnClickListener { action() }
+    }
 
-    private fun createScrollView(activity: Activity, content: LinearLayout) =
-        ScrollView(activity).apply {
-            isFillViewport = true
-            clipToPadding = false
-            addView(
-                content,
-                ViewGroup.LayoutParams(
-                    ViewGroup.LayoutParams.MATCH_PARENT,
-                    ViewGroup.LayoutParams.WRAP_CONTENT,
-                ),
-            )
-        }
+    private fun createScrollView(
+        activity: Activity,
+        content: LinearLayout,
+    ) = ScrollView(activity).apply {
+        isFillViewport = true
+        clipToPadding = false
+        addView(
+            content,
+            ViewGroup.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT,
+                ViewGroup.LayoutParams.WRAP_CONTENT,
+            ),
+        )
+    }
 
     private const val CONTENT_PADDING_PX = 32
     private const val HISTORY_TOP_PADDING_PX = 24
@@ -107,13 +113,14 @@ internal object InspectionHistoryFormatter {
             val timestamp = DateFormat.getDateTimeInstance().format(Date(record.timestamp))
             val visibleElements =
                 maxElementsPerRecord?.let(record.elements::take) ?: record.elements
-            val elements = visibleElements.joinToString("\n") { element ->
-                val meaning = SemanticUnderstanding.interpret(element)
-                meaning.role.label +
-                    " | " + meaning.intent.label +
-                    " | " + meaning.risk.label +
-                    " | الثقة: " + (meaning.confidence * 100).toInt() + "% | " + element.text
-            }
+            val elements =
+                visibleElements.joinToString("\n") { element ->
+                    val meaning = SemanticUnderstanding.interpret(element)
+                    meaning.role.label +
+                        " | " + meaning.intent.label +
+                        " | " + meaning.risk.label +
+                        " | الثقة: " + (meaning.confidence * 100).toInt() + "% | " + element.text
+                }
             timestamp + "\n" + if (elements.isBlank()) "لم يُستخرج نص ظاهر." else elements
         }
     }
