@@ -1,6 +1,9 @@
 package com.massnsenbenhammada.minappai
 
 import android.view.accessibility.AccessibilityNodeInfo
+import android.widget.Button
+import android.widget.FrameLayout
+import android.widget.TextView
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Before
@@ -271,45 +274,38 @@ class TelegramAccessibilityServiceTraceIntegrationTest {
     }
 
     private fun serviceTreeWithMultipleElements(): AccessibilityNodeInfo {
+        val context = RuntimeEnvironment.getApplication()
         val root =
-            nodeInfo(
-                TelegramInspectionPolicy.TELEGRAM_PACKAGE,
-                "android.widget.FrameLayout",
-            )
+            FrameLayout(context).apply {
+                setAccessibilityClassName("android.widget.FrameLayout")
+            }
         val webView =
-            nodeInfo(
-                TelegramInspectionPolicy.TELEGRAM_PACKAGE,
-                "android.webkit.WebView",
-            )
+            FrameLayout(context).apply {
+                setAccessibilityClassName("android.webkit.WebView")
+            }
         val dailyTasks =
-            nodeInfo(
-                TelegramInspectionPolicy.TELEGRAM_PACKAGE,
-                "android.widget.TextView",
-            ).apply {
+            TextView(context).apply {
                 text = "Daily tasks"
             }
         val continueButton =
-            nodeInfo(
-                TelegramInspectionPolicy.TELEGRAM_PACKAGE,
-                "android.widget.Button",
-            ).apply {
+            Button(context).apply {
                 text = "Continue"
                 isClickable = true
             }
         val claimButton =
-            nodeInfo(
-                TelegramInspectionPolicy.TELEGRAM_PACKAGE,
-                "android.widget.Button",
-            ).apply {
+            Button(context).apply {
                 text = "Claim"
                 isClickable = true
             }
 
-        webView.addChild(dailyTasks)
-        webView.addChild(continueButton)
-        webView.addChild(claimButton)
-        root.addChild(webView)
-        return root
+        webView.addView(dailyTasks)
+        webView.addView(continueButton)
+        webView.addView(claimButton)
+        root.addView(webView)
+
+        return root.createAccessibilityNodeInfo().apply {
+            setPackageName(TelegramInspectionPolicy.TELEGRAM_PACKAGE)
+        }
     }
 
     private fun nodeInfo(
