@@ -97,6 +97,48 @@ class TelegramAccessibilityServiceTraceIntegrationTest {
     }
 
     @Test
+    fun serviceTraceDoesNotChangeMultipleExtractedElementsOrderCountContentOrStatus() {
+        val controller = Robolectric.buildService(TelegramAccessibilityService::class.java).create()
+        val service = controller.get()
+        val withoutTraceRoot = serviceTreeWithMultipleElements()
+        val withTraceRoot = serviceTreeWithMultipleElements()
+
+        try {
+            invokeInspectRoot(service, withoutTraceRoot, null)
+            val withoutTrace = currentStoreResult()
+
+            store.clear()
+            val trace = StructuralTraceScanSession.createOrNull() ?: error("Trace session unavailable")
+            invokeInspectRoot(service, withTraceRoot, trace)
+            val withTrace = currentStoreResult()
+
+            assertEquals(withoutTrace, withTrace)
+            assertEquals(1, withTrace.elements.size)
+            assertEquals(3, withTrace.elements.single().size)
+            assertEquals(
+                listOf("Daily tasks", "Continue", "Claim"),
+                withTrace.elements.single().map(InspectionElement::text),
+            )
+            assertEquals(
+                listOf(
+                    StructuralTraceStage.WEBVIEW,
+                    StructuralTraceStage.SNAPSHOT,
+                    StructuralTraceStage.REDACTION,
+                    StructuralTraceStage.COLLECT,
+                    StructuralTraceStage.EXTRACT,
+                    StructuralTraceStage.INSPECTION_LOG,
+                ),
+                trace.snapshot()?.events?.map(StructuralTraceEvent::stage),
+            )
+            assertTrue(withTrace.status.startsWith("اكتمل الفحص:"))
+        } finally {
+            AccessibilityNodeTraversal.recycleNode(withoutTraceRoot)
+            AccessibilityNodeTraversal.recycleNode(withTraceRoot)
+            controller.destroy()
+        }
+    }
+
+    @Test
     fun serviceRecordsTelegramRejectionWithoutChangingStatusOrHistory() {
         val controller = Robolectric.buildService(TelegramAccessibilityService::class.java).create()
         val service = controller.get()
@@ -226,6 +268,48 @@ class TelegramAccessibilityServiceTraceIntegrationTest {
             }.invoke(service, TelegramInspectionPolicy.TELEGRAM_PACKAGE, webView, trace)
 
         return currentStoreResult()
+    }
+
+    private fun serviceTreeWithMultipleElements(): AccessibilityNodeInfo {
+        val root =
+            nodeInfo(
+                TelegramInspectionPolicy.TELEGRAM_PACKAGE,
+                "android.widget.FrameLayout",
+            )
+        val webView =
+            nodeInfo(
+                TelegramInspectionPolicy.TELEGRAM_PACKAGE,
+                "android.webkit.WebView",
+            )
+        val dailyTasks =
+            nodeInfo(
+                TelegramInspectionPolicy.TELEGRAM_PACKAGE,
+                "android.widget.TextView",
+            ).apply {
+                text = "Daily tasks"
+            }
+        val continueButton =
+            nodeInfo(
+                TelegramInspectionPolicy.TELEGRAM_PACKAGE,
+                "android.widget.Button",
+            ).apply {
+                text = "Continue"
+                isClickable = true
+            }
+        val claimButton =
+            nodeInfo(
+                TelegramInspectionPolicy.TELEGRAM_PACKAGE,
+                "android.widget.Button",
+            ).apply {
+                text = "Claim"
+                isClickable = true
+            }
+
+        webView.addChild(dailyTasks)
+        webView.addChild(continueButton)
+        webView.addChild(claimButton)
+        root.addChild(webView)
+        return root
     }
 
     private fun nodeInfo(
