@@ -67,7 +67,7 @@ class StructuralTraceScanSessionTest {
     @Test
     fun eachSessionHasAnIndependentRecorderAndSnapshot() {
         val first = StructuralTraceScanSession.createOrNull(startedAtEpochMs = 789L) ?: error("Trace session unavailable")
-        val second = StructuralTraceScanSession.createOrNull()!!(startedAtEpochMs = 789L)
+        val second = StructuralTraceScanSession.createOrNull(startedAtEpochMs = 789L) ?: error("Trace session unavailable")
 
         first.record(StructuralTraceStage.SNAPSHOT, StructuralTraceOutcome.OBSERVED)
 
