@@ -5,23 +5,17 @@ import android.app.Activity
 import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.Context
-import android.content.Intent
 import android.content.pm.PackageManager
+import android.content.Intent
 import android.os.Build
 import android.os.Bundle
 import android.provider.Settings
 import android.view.View
-import android.view.ViewGroup
 import android.view.WindowInsets
 import android.view.WindowInsetsController
-import android.widget.Button
-import android.widget.LinearLayout
-import android.widget.ScrollView
 import android.widget.TextView
 import android.widget.Toast
 import com.massnsenbenhammada.minappai.core.FoundationStatus
-import java.text.DateFormat
-import java.util.Date
 import java.util.concurrent.Executors
 
 class MainActivity : Activity() {
@@ -32,69 +26,18 @@ class MainActivity : Activity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-
-        val content =
-            LinearLayout(this).apply {
-                orientation = LinearLayout.VERTICAL
-                setPadding(CONTENT_PADDING_PX, CONTENT_PADDING_PX, CONTENT_PADDING_PX, CONTENT_PADDING_PX)
-            }
-        statusView =
-            TextView(this).apply {
-                text = FoundationStatus.MESSAGE
-                textSize = STATUS_TEXT_SIZE_SP
-                tag = "foundation-status"
-            }
-        historyView =
-            TextView(this).apply {
-                textSize = HISTORY_TEXT_SIZE_SP
-                setPadding(0, HISTORY_TOP_PADDING_PX, 0, 0)
-            }
-
-        content.addView(statusView)
-        content.addView(
-            Button(this).apply {
-                text = "طلب إذن الإشعارات"
-                setOnClickListener { requestNotificationPermission() }
-            },
+        val views = MainActivityLayout.create(
+            activity = this,
+            onRequestNotificationPermission = ::requestNotificationPermission,
+            onOpenAccessibilitySettings = { startActivity(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS)) },
+            onClearHistory = ::clearHistory,
+            onCopyAllResults = ::copyAllResults,
         )
-        content.addView(
-            Button(this).apply {
-                text = "إعداد خدمة القراءة"
-                setOnClickListener {
-                    startActivity(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS))
-                }
-            },
-        )
-        content.addView(
-            Button(this).apply {
-                text = "مسح سجل الفحص"
-                setOnClickListener { clearHistory() }
-            },
-        )
-        content.addView(
-            Button(this).apply {
-                text = COPY_ALL_RESULTS_LABEL
-                setOnClickListener { copyAllResults() }
-            },
-        )
-        content.addView(historyView)
-
-        val scrollView =
-            ScrollView(this).apply {
-                isFillViewport = true
-                clipToPadding = false
-                addView(
-                    content,
-                    ViewGroup.LayoutParams(
-                        ViewGroup.LayoutParams.MATCH_PARENT,
-                        ViewGroup.LayoutParams.WRAP_CONTENT,
-                    ),
-                )
-            }
-        setContentView(scrollView)
-
+        statusView = views.status
+        historyView = views.history
+        setContentView(views.root)
         configureStatusBar()
-        applySystemBarInsets(scrollView)
+        applySystemBarInsets(views.root)
     }
 
     override fun onResume() {
@@ -147,7 +90,7 @@ class MainActivity : Activity() {
         historyExecutor.execute {
             val store = InspectionStore(applicationContext)
             val records = store.load().takeLast(HISTORY_RECORDS_TO_SHOW)
-            val history = formatHistory(records, HISTORY_ELEMENTS_TO_SHOW)
+            val history = InspectionHistoryFormatter.format(records, HISTORY_ELEMENTS_TO_SHOW)
             val status = store.status()
             runOnUiThread {
                 if (!isFinishing && !isDestroyed && requestId == historyRequestId) {
@@ -172,7 +115,7 @@ class MainActivity : Activity() {
     private fun copyAllResults() {
         historyExecutor.execute {
             val records = InspectionStore(applicationContext).load()
-            val allResults = formatHistory(records, null)
+            val allResults = InspectionHistoryFormatter.format(records, null)
             runOnUiThread {
                 if (!isFinishing && !isDestroyed) {
                     if (records.isEmpty()) {
@@ -184,28 +127,6 @@ class MainActivity : Activity() {
                     }
                 }
             }
-        }
-    }
-
-    private fun formatHistory(
-        records: List<InspectionRecord>,
-        maxElementsPerRecord: Int?,
-    ): String {
-        if (records.isEmpty()) return NO_HISTORY_MESSAGE
-
-        return records.joinToString("\n\n") { record ->
-            val timestamp = DateFormat.getDateTimeInstance().format(Date(record.timestamp))
-            val visibleElements =
-                maxElementsPerRecord?.let(record.elements::take) ?: record.elements
-            val elements =
-                visibleElements.joinToString("\n") { element ->
-                    val meaning = SemanticUnderstanding.interpret(element)
-                    meaning.role.label +
-                        " | " + meaning.intent.label +
-                        " | " + meaning.risk.label +
-                        " | الثقة: " + (meaning.confidence * 100).toInt() + "% | " + element.text
-                }
-            timestamp + "\n" + if (elements.isBlank()) NO_VISIBLE_TEXT_MESSAGE else elements
         }
     }
 
@@ -248,17 +169,10 @@ class MainActivity : Activity() {
 
     companion object {
         private const val NOTIFICATION_PERMISSION_REQUEST = 4103
-        private const val CONTENT_PADDING_PX = 32
-        private const val HISTORY_TOP_PADDING_PX = 24
-        private const val STATUS_TEXT_SIZE_SP = 18f
-        private const val HISTORY_TEXT_SIZE_SP = 14f
         private const val HISTORY_RECORDS_TO_SHOW = 3
         private const val HISTORY_ELEMENTS_TO_SHOW = 40
-        private const val COPY_ALL_RESULTS_LABEL = "نسخ جميع النتائج"
         private const val CLIPBOARD_LABEL = "MiniApp AI inspection results"
         private const val HISTORY_LOADING_MESSAGE = "جارٍ تحميل سجل الفحص..."
-        private const val NO_HISTORY_MESSAGE = "لا يوجد سجل فحص محلي."
-        private const val NO_VISIBLE_TEXT_MESSAGE = "لم يُستخرج نص ظاهر."
         private const val NO_RESULTS_TO_COPY_MESSAGE = "لا توجد نتائج فحص لنسخها."
         private const val COPY_SUCCESS_MESSAGE = "تم نسخ جميع نتائج الفحص بعد تنقية البيانات."
     }
