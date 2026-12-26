@@ -126,6 +126,10 @@ internal fun interface StructuralTraceObserver {
     fun onEvent(event: StructuralTraceEvent)
 }
 
+private const val JSON_CONTROL_CHARACTER_LIMIT = 0x20
+private const val JSON_UNICODE_ESCAPE_RADIX = 16
+private const val JSON_UNICODE_ESCAPE_WIDTH = 4
+
 private fun String.toJsonString(): String =
     buildString {
         append('"')
@@ -139,9 +143,12 @@ private fun String.toJsonString(): String =
                 '\r' -> append("\\r")
                 '\t' -> append("\\t")
                 else -> {
-                    if (character.code < 0x20) {
+                    if (character.code < JSON_CONTROL_CHARACTER_LIMIT) {
                         append("\\u")
-                        append(character.code.toString(16).padStart(4, '0'))
+                        append(
+                            character.code.toString(JSON_UNICODE_ESCAPE_RADIX)
+                                .padStart(JSON_UNICODE_ESCAPE_WIDTH, '0'),
+                        )
                     } else {
                         append(character)
                     }

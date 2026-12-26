@@ -102,6 +102,31 @@ class StructuralTraceRecorderTest {
     }
 
     @Test
+    fun durationLimitDoesNotCountBlankNodeIds() {
+        listOf("", "   ").forEach { blankNodeId ->
+            var nowNanos = 0L
+            val recorder =
+                StructuralTraceRecorder(
+                    scanId = "scan-blank-duration",
+                    startedAtEpochMs = 1L,
+                    budget = StructuralTraceBudget(maxDurationMs = 2L),
+                    nanoTime = { nowNanos },
+                )
+
+            nowNanos = 2_000_000L
+            assertFalse(recorder.record(event(nodeId = blankNodeId)))
+
+            val snapshot = recorder.snapshot()
+            assertEquals(0, snapshot.knownNodeCount)
+            assertEquals(StructuralTraceStatus.TRUNCATED, snapshot.status)
+            assertEquals(
+                StructuralTraceTruncationReason.DURATION_LIMIT,
+                snapshot.truncation?.reason,
+            )
+        }
+    }
+
+    @Test
     fun observerExceptionIsContainedAndCounted() {
         val recorder = recorder()
         val observer =
@@ -178,7 +203,7 @@ class StructuralTraceRecorderTest {
             StructuralTraceEvent(
                 stage = StructuralTraceStage.SNAPSHOT,
                 outcome = StructuralTraceOutcome.OBSERVED,
-                nodeId = "a\"b\\c\n",
+                nodeId = """a"b\c""" + '\n',
                 parentId = "é",
                 reason = StructuralTraceReason.UNKNOWN,
             )

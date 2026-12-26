@@ -20,47 +20,54 @@ internal class StructuralTraceRecorder(
 
     @Synchronized
     fun record(event: StructuralTraceEvent): Boolean {
-        if (truncation != null) return false
+        var recorded = false
 
-        val elapsedNanos = (nanoTime() - startedAtNanos).coerceAtLeast(0L)
-        if (elapsedNanos >= budget.maxDurationMs * StructuralTraceBudget.NANOS_PER_MILLISECOND) {
-            truncate(
-                reason = StructuralTraceTruncationReason.DURATION_LIMIT,
-                stage = event.stage,
-                additionalKnownNode = event.nodeId,
-            )
-            return false
+        if (truncation == null) {
+            val elapsedNanos = (nanoTime() - startedAtNanos).coerceAtLeast(0L)
+            if (
+                elapsedNanos >=
+                budget.maxDurationMs * StructuralTraceBudget.NANOS_PER_MILLISECOND
+            ) {
+                truncate(
+                    reason = StructuralTraceTruncationReason.DURATION_LIMIT,
+                    stage = event.stage,
+                    additionalKnownNode = event.nodeId?.takeIf(String::isNotBlank),
+                )
+            } else {
+                val newNodeId =
+                    event.nodeId?.takeIf(String::isNotBlank)?.takeIf { it !in observedNodeIds }
+                if (newNodeId != null && observedNodeIds.size >= budget.maxNodes) {
+                    truncate(
+                        reason = StructuralTraceTruncationReason.NODE_LIMIT,
+                        stage = event.stage,
+                        additionalKnownNode = newNodeId,
+                    )
+                } else {
+                    val eventBytes = event.serializedSizeBytes()
+                    val separatorBytes = if (events.isEmpty()) 0 else 1
+                    val additionalBytes = eventBytes + separatorBytes
+                    if (
+                        additionalBytes >
+                        budget.maxBytesPerScan -
+                            StructuralTraceBudget.MAX_SNAPSHOT_ENVELOPE_BYTES -
+                            serializedBytes
+                    ) {
+                        truncate(
+                            reason = StructuralTraceTruncationReason.JSON_SIZE_LIMIT,
+                            stage = event.stage,
+                            additionalKnownNode = newNodeId,
+                        )
+                    } else {
+                        events += event
+                        if (newNodeId != null) observedNodeIds += newNodeId
+                        serializedBytes += additionalBytes
+                        recorded = true
+                    }
+                }
+            }
         }
 
-        val newNodeId = event.nodeId?.takeIf(String::isNotBlank)?.takeIf { it !in observedNodeIds }
-        if (newNodeId != null && observedNodeIds.size >= budget.maxNodes) {
-            truncate(
-                reason = StructuralTraceTruncationReason.NODE_LIMIT,
-                stage = event.stage,
-                additionalKnownNode = newNodeId,
-            )
-            return false
-        }
-
-        val eventBytes = event.serializedSizeBytes()
-        val separatorBytes = if (events.isEmpty()) 0 else 1
-        val additionalBytes = eventBytes + separatorBytes
-        if (
-            additionalBytes >
-            budget.maxBytesPerScan - StructuralTraceBudget.MAX_SNAPSHOT_ENVELOPE_BYTES - serializedBytes
-        ) {
-            truncate(
-                reason = StructuralTraceTruncationReason.JSON_SIZE_LIMIT,
-                stage = event.stage,
-                additionalKnownNode = newNodeId,
-            )
-            return false
-        }
-
-        events += event
-        if (newNodeId != null) observedNodeIds += newNodeId
-        serializedBytes += additionalBytes
-        return true
+        return recorded
     }
 
     /**
