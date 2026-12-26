@@ -25,6 +25,10 @@ internal enum class StructuralTraceReason {
     ANCESTOR_STOPPED,
     LIMIT_REACHED,
     SENSITIVE_EXCLUDED,
+    NO_ACTIVE_WINDOW,
+    TELEGRAM_REQUIRED,
+    WEBVIEW_NOT_FOUND,
+    EXTRACTION_FAILED,
     UNKNOWN,
 }
 
