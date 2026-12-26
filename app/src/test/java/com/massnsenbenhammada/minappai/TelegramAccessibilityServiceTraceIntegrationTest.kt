@@ -328,6 +328,7 @@ class TelegramAccessibilityServiceTraceIntegrationTest {
         webView.addView(dailyTasks)
         webView.addView(continueButton)
         webView.addView(claimButton)
+        root.addView(webView)
         activity.setContentView(root)
         root.measure(
             View.MeasureSpec.makeMeasureSpec(1080, View.MeasureSpec.EXACTLY),
