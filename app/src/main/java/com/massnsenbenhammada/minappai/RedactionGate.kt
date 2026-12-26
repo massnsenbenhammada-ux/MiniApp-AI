@@ -42,26 +42,28 @@ object RedactionGate {
         value: String?,
         context: String = "",
     ): Result {
-        if (value.isNullOrBlank()) return Result(value.orEmpty(), false)
-        if (identityContextMarkers.any(context.lowercase(Locale.ROOT)::contains)) {
-            return Result(REDACTED, true)
-        }
         var redacted = false
-        var output = value
+        var output = value.orEmpty()
+        if (output.isNotBlank()) {
+            if (identityContextMarkers.any(context.lowercase(Locale.ROOT)::contains)) {
+                output = REDACTED
+                redacted = true
+            } else {
+                fun replace(pattern: Regex) {
+                    val next = pattern.replace(output, REDACTED)
+                    if (next != output) redacted = true
+                    output = next
+                }
 
-        fun replace(pattern: Regex) {
-            val next = pattern.replace(output, REDACTED)
-            if (next != output) redacted = true
-            output = next
+                replace(emailPattern)
+                replace(handlePattern)
+                replace(trailingAtHandlePattern)
+                replace(currencyPattern)
+                replace(identifierLikeNamePattern)
+                replace(longNumericIdentifierPattern)
+                replace(numericValuePattern)
+            }
         }
-
-        replace(emailPattern)
-        replace(handlePattern)
-        replace(trailingAtHandlePattern)
-        replace(currencyPattern)
-        replace(identifierLikeNamePattern)
-        replace(longNumericIdentifierPattern)
-        replace(numericValuePattern)
         return Result(output, redacted)
     }
 
