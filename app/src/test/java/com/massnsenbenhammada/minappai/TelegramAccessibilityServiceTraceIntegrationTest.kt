@@ -135,6 +135,7 @@ class TelegramAccessibilityServiceTraceIntegrationTest {
         } else {
             trace?.record(StructuralTraceStage.WEBVIEW, StructuralTraceOutcome.MATCHED)
             trace?.record(StructuralTraceStage.SNAPSHOT, StructuralTraceOutcome.OBSERVED)
+            trace?.record(StructuralTraceStage.REDACTION, StructuralTraceOutcome.OBSERVED)
             trace?.record(StructuralTraceStage.COLLECT, StructuralTraceOutcome.OBSERVED)
             val elements = TelegramInspectionPolicy.extract(packageName, root)
             if (elements == null) {
@@ -148,7 +149,6 @@ class TelegramAccessibilityServiceTraceIntegrationTest {
                 trace?.record(StructuralTraceStage.EXTRACT, StructuralTraceOutcome.MATCHED)
                 val captured = UIStateSnapshot(System.currentTimeMillis(), packageName, elements)
                 val safeSnapshot = RedactionGate.redactSnapshot(captured)
-                trace?.record(StructuralTraceStage.REDACTION, StructuralTraceOutcome.OBSERVED)
                 store.append(safeSnapshot.nodes)
                 store.setStatus("اكتمل الفحص: " + safeSnapshot.nodes.size + " عنصر.")
                 trace?.record(StructuralTraceStage.INSPECTION_LOG, StructuralTraceOutcome.KEPT)
