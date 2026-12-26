@@ -41,6 +41,10 @@ internal enum class StructuralTraceStatus {
     TRUNCATED,
 }
 
+/**
+ * Per-scan limits are enforced by [StructuralTraceRecorder].
+ * maxScans and maxTotalBytes are shared policy limits reserved for the P1-D store.
+ */
 internal data class StructuralTraceBudget(
     val maxNodes: Int = DEFAULT_MAX_NODES,
     val maxBytesPerScan: Int = DEFAULT_MAX_BYTES_PER_SCAN,
@@ -50,7 +54,7 @@ internal data class StructuralTraceBudget(
 ) {
     init {
         require(maxNodes > 0)
-        require(maxBytesPerScan > 0)
+        require(maxBytesPerScan >= EMPTY_JSON_ARRAY_BYTES)
         require(maxDurationMs > 0)
         require(maxDurationMs <= Long.MAX_VALUE / NANOS_PER_MILLISECOND)
         require(maxScans > 0)
@@ -64,6 +68,7 @@ internal data class StructuralTraceBudget(
         const val DEFAULT_MAX_SCANS = 10
         const val DEFAULT_MAX_TOTAL_BYTES = 256 * 1024
         const val NANOS_PER_MILLISECOND = 1_000_000L
+        const val EMPTY_JSON_ARRAY_BYTES = 2
     }
 }
 
