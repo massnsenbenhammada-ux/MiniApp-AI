@@ -64,7 +64,6 @@ internal class StructuralTraceRecorder(
      * Diagnostic observers must never be allowed to break the functional caller.
      * Catch ordinary exceptions only; VM-fatal errors are deliberately not swallowed.
      */
-    @Synchronized
     fun notifyObserverSafely(
         observer: StructuralTraceObserver?,
         event: StructuralTraceEvent,
@@ -74,7 +73,9 @@ internal class StructuralTraceRecorder(
         try {
             observer.onEvent(event)
         } catch (_: Exception) {
-            observerFailureCount += 1
+            synchronized(this) {
+                observerFailureCount += 1
+            }
         }
     }
 
