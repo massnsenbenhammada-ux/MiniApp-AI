@@ -116,8 +116,17 @@ class TelegramAccessibilityServiceTraceIntegrationTest {
             val withTrace = currentStoreResult()
 
             assertEquals(withoutTrace, withTrace)
-            assertEquals(1, withTrace.elements.size)
-            assertEquals(3, withTrace.elements.single().size)
+            val diagnostics = accessibilityTreeDiagnostics(service, withTraceRoot)
+            assertEquals(
+                "Expected one stored inspection record. $diagnostics",
+                1,
+                withTrace.elements.size,
+            )
+            assertEquals(
+                "Expected three extracted elements. $diagnostics",
+                3,
+                withTrace.elements.singleOrNull()?.size ?: 0,
+            )
             assertEquals(
                 listOf("Daily tasks", "Continue", "Claim"),
                 withTrace.elements.single().map(InspectionElement::text),
@@ -302,6 +311,60 @@ class TelegramAccessibilityServiceTraceIntegrationTest {
 
         return root.createAccessibilityNodeInfo().apply {
             setPackageName(TelegramInspectionPolicy.TELEGRAM_PACKAGE)
+        }
+    }
+
+    private fun accessibilityTreeDiagnostics(
+        service: TelegramAccessibilityService,
+        root: AccessibilityNodeInfo,
+    ): String {
+        val rootChildren =
+            (0 until root.childCount).mapNotNull { index ->
+                root.getChild(index)?.let { child ->
+                    try {
+                        child.className?.toString()
+                    } finally {
+                        AccessibilityNodeTraversal.recycleNode(child)
+                    }
+                }
+            }
+        val webView = AccessibilityNodeTraversal.findWebView(root)
+        if (webView == null) {
+            return "root.childCount=${root.childCount}, root.childClasses=$rootChildren, findWebView=null"
+        }
+
+        try {
+            val snapshotMethod =
+                service.javaClass.getDeclaredMethod(
+                    "snapshot",
+                    AccessibilityNodeInfo::class.java,
+                    Int::class.javaPrimitiveType,
+                    IntArray::class.java,
+                    String::class.java,
+                    IntArray::class.java,
+                ).apply {
+                    isAccessible = true
+                }
+            val snapshot =
+                snapshotMethod.invoke(
+                    service,
+                    webView,
+                    0,
+                    intArrayOf(0),
+                    null,
+                    intArrayOf(0),
+                ) as? AccessibilityNodeSnapshot
+            val snapshotNodes = mutableListOf<String>()
+            fun collectSnapshotNodes(node: AccessibilityNodeSnapshot) {
+                snapshotNodes += "${node.className}:${node.text.orEmpty()}"
+                node.children.forEach(::collectSnapshotNodes)
+            }
+            snapshot?.let(::collectSnapshotNodes)
+            return "root.childCount=${root.childCount}, root.childClasses=$rootChildren, " +
+                "findWebView.className=${webView.className}, findWebView.childCount=${webView.childCount}, " +
+                "snapshotNodes=$snapshotNodes"
+        } finally {
+            AccessibilityNodeTraversal.recycleNode(webView)
         }
     }
 
