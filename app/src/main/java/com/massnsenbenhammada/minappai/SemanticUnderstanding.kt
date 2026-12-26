@@ -50,24 +50,34 @@ enum class SemanticLanguage(
     UNKNOWN("غير محدد"),
 }
 
+private val confirmationRequiredIntents =
+    setOf(
+        SemanticIntent.PURCHASE,
+        SemanticIntent.TRANSFER,
+        SemanticIntent.DELETE,
+        SemanticIntent.SHARE,
+        SemanticIntent.AUTHENTICATE,
+        SemanticIntent.SUBMIT,
+        SemanticIntent.CANCEL,
+    )
+
+private val navigationIntents =
+    setOf(
+        SemanticIntent.NAVIGATE,
+        SemanticIntent.SEARCH,
+        SemanticIntent.BACK,
+        SemanticIntent.CLOSE,
+        SemanticIntent.REFRESH,
+    )
+
 private fun actionRiskFor(
     intent: SemanticIntent,
     risk: SemanticRisk,
 ): ActionRisk =
     when {
-        risk == SemanticRisk.REVIEW_REQUIRED ||
-            intent == SemanticIntent.PURCHASE ||
-            intent == SemanticIntent.TRANSFER ||
-            intent == SemanticIntent.DELETE ||
-            intent == SemanticIntent.SHARE ||
-            intent == SemanticIntent.AUTHENTICATE ||
-            intent == SemanticIntent.SUBMIT ||
-            intent == SemanticIntent.CANCEL -> ActionRisk.CONFIRM_REQUIRED
-        intent == SemanticIntent.NAVIGATE ||
-            intent == SemanticIntent.SEARCH ||
-            intent == SemanticIntent.BACK ||
-            intent == SemanticIntent.CLOSE ||
-            intent == SemanticIntent.REFRESH -> ActionRisk.NAVIGATE
+        risk == SemanticRisk.REVIEW_REQUIRED || intent in confirmationRequiredIntents ->
+            ActionRisk.CONFIRM_REQUIRED
+        intent in navigationIntents -> ActionRisk.NAVIGATE
         else -> ActionRisk.SAFE_DISPLAY
     }
 
@@ -100,6 +110,10 @@ object SemanticUnderstanding {
     private const val BASE_CONFIDENCE = 0.58f
     private const val MIN_CONFIDENCE = 0.05f
     private const val MAX_CONFIDENCE = 0.95f
+    private const val NODE_ID_STRUCTURAL_WEIGHT = 0.15f
+    private const val PARENT_ID_STRUCTURAL_WEIGHT = 0.25f
+    private const val BOUNDS_STRUCTURAL_WEIGHT = 0.35f
+    private const val SECTION_ID_STRUCTURAL_WEIGHT = 0.25f
 
     private val whitespaceRegex = Regex("""\s+""")
     private val combiningMarksRegex = Regex("""\p{Mn}+""")
@@ -336,10 +350,10 @@ object SemanticUnderstanding {
 
     private fun calculateStructuralConfidence(element: InspectionElement): Float {
         var score = 0f
-        if (element.nodeId.isNotBlank()) score += 0.15f
-        if (!element.parentId.isNullOrBlank()) score += 0.25f
+        if (element.nodeId.isNotBlank()) score += NODE_ID_STRUCTURAL_WEIGHT
+        if (!element.parentId.isNullOrBlank()) score += PARENT_ID_STRUCTURAL_WEIGHT
         val bounds = element.boundsInScreen
-        if (bounds != null && bounds.right > bounds.left && bounds.bottom > bounds.top) score += 0.35f
+        if (bounds != null && bounds.right > bounds.left && bounds.bottom > bounds.top) score += BOUNDS_STRUCTURAL_WEIGHT
         if (!element.sectionId.isNullOrBlank()) score += 0.25f
         return score.coerceIn(0f, 1f)
     }
