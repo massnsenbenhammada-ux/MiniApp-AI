@@ -158,3 +158,36 @@ The current Phase 2 status and its existing acceptance evidence are unchanged by
 - Manual Android 15 / Infinix HOT 60i validation remains pending, especially actual bounds and redaction behavior from Telegram Accessibility nodes.
 - Confirm that no raw personal identifiers or financial values remain in persisted JSON.
 - Phase 2A remains incomplete and unapproved until CI and required validation evidence are reviewed by the user.
+
+
+## P1-A — Structural Trace Foundation
+
+**Status: HOLD.** PR #10 remains Open / Draft. This documentation records the isolated recorder implementation and its current evidence; it does not authorize integration, phase completion, merge, or P1-B.
+
+**Branch and exact implementation evidence**
+- Branch: `feature/p1a-structural-trace-foundation`.
+- PR: #10 (Open / Draft); stacked on the PR #8 head branch. PR #7, PR #8, and PR #9 remain outside this change.
+- Implementation baseline reviewed for this record: `927b348e369fa03f5179a46fc6b2d57ba7dbf4fb` (`fix(p1a): bound structural trace JSON size calculation`).
+- CI run #190 (`52015008724`) passed 9/9 jobs on that exact SHA: ODRCA-Plus Preflight, ktlint, detekt, Android Lint, Unit tests, Kover 80%, Build APK, Semgrep, and Secret scanning.
+- APK artifact: `miniapp-ai-debug-apk`, 914,898 bytes; SHA-256 `28bfa291aeb66c6245cde05eb26947fad8571b539f3d4e27cff11ba4c81a03ff`.
+
+**Implemented recorder boundary**
+- Structural trace models and a bounded per-scan recorder are isolated from the existing Telegram inspection/persistence path.
+- Per-scan limits: 120 distinct node IDs, 64 KB event JSON budget with 512 bytes reserved for the snapshot envelope, and 2,000 ms recording duration.
+- The 10-scan / 256 KB aggregate values are policy limits; aggregate enforcement belongs to the later storage work and is not claimed as implemented by P1-A.
+- JSON size accounting counts escaped UTF-8 bytes without constructing a full intermediate JSON string. The event-array byte count includes array delimiters and separators; it is not the complete snapshot-envelope size.
+- Truncation reasons are `NODE_LIMIT`, `JSON_SIZE_LIMIT`, and `DURATION_LIMIT`. When duration and node limits are reached together, duration takes precedence.
+- Unknown node counts remain nullable when they cannot be established. `knownNodeCount` counts distinct node identities and may include the first unrecorded identity that triggered truncation; it is not necessarily equal to `events.size`.
+
+**Production call-site and output audit (read-only)**
+- The reviewed production call sites do not instantiate/use `StructuralTraceRecorder.record()`, and no production consumer of `StructuralTraceRecorder.snapshot()` was found in the inspected service, activity, policy, traversal, model, and storage paths.
+- No connection from `StructuralTraceSnapshot` to `InspectionStore`, MainActivity display, or Logcat export was found.
+- The `snapshot()` method used by `TelegramAccessibilityService` is a different API that creates an `AccessibilityNodeSnapshot`; it is not `StructuralTraceRecorder.snapshot()`.
+- Recorder behavior is covered by its isolated unit tests. An observer notification does not, by itself, establish that an observer is connected to a production consumer.
+- Therefore, failure to find a recorder snapshot in Termux/Logcat is not evidence of recorder failure: this increment does not implement a Logcat export path.
+
+**Acceptance boundary and next evidence**
+- The approved P1-A closure criterion for this increment is the isolated recorder implementation/tests plus the read-only call-site audit above. Wiring the recorder into Telegram scanning, storing/displaying/exporting snapshots, and field integration validation are deferred to a separately authorized step.
+- P1-A remains **HOLD** until the user reviews the final documentation/code diff and the CI result on the exact documentation commit.
+- P1-B has **not started**. No phase transition or PR #10 ready-for-review action is implied.
+- The separate semantic/multilingual backlog (including French UI labels and the 22% heuristic-confidence issue) is not part of P1-A and must not be represented as fixed by this work.
