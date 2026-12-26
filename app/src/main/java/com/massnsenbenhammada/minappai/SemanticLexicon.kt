@@ -286,6 +286,7 @@ internal object SemanticLexicon {
             "video tasks",
             "distribution de ton",
             "concours de parrainage",
+            "tirage au sort",
             "tirages au sort",
             "tirage d etoiles",
             "codes dans notre groupe",
