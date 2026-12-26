@@ -33,10 +33,11 @@ class GoldenFixtureStructureTest {
     @Test
     fun walletDescriptionContainingWithdrawIsDisplayOnly() {
         val elements =
-            TelegramInspectionPolicy.extract(
-                TelegramInspectionPolicy.TELEGRAM_PACKAGE,
-                WalletScreenFixture.root(),
-            ).orEmpty()
+            TelegramInspectionPolicy
+                .extract(
+                    TelegramInspectionPolicy.TELEGRAM_PACKAGE,
+                    WalletScreenFixture.root(),
+                ).orEmpty()
         val description = elements.single { it.text == "withdraw your bonus" }
         val meaning = SemanticUnderstanding.interpret(description)
 
@@ -48,10 +49,11 @@ class GoldenFixtureStructureTest {
     @Test
     fun exchangeCardDescendantIsNotConfusedWithStandaloneExchangeButton() {
         val elements =
-            TelegramInspectionPolicy.extract(
-                TelegramInspectionPolicy.TELEGRAM_PACKAGE,
-                ExchangeScreenFixture.root(),
-            ).orEmpty()
+            TelegramInspectionPolicy
+                .extract(
+                    TelegramInspectionPolicy.TELEGRAM_PACKAGE,
+                    ExchangeScreenFixture.root(),
+                ).orEmpty()
         val labels = elements.filter { it.text == "ÉCHANGER" }
 
         assertEquals(2, labels.size)
@@ -68,15 +70,17 @@ class GoldenFixtureStructureTest {
     @Test
     fun progressAndRewardLabelsRemainVisibleInDailyAndEventFixtures() {
         val daily =
-            TelegramInspectionPolicy.extract(
-                TelegramInspectionPolicy.TELEGRAM_PACKAGE,
-                DailyTasksScreenFixture.root(),
-            ).orEmpty()
+            TelegramInspectionPolicy
+                .extract(
+                    TelegramInspectionPolicy.TELEGRAM_PACKAGE,
+                    DailyTasksScreenFixture.root(),
+                ).orEmpty()
         val event =
-            TelegramInspectionPolicy.extract(
-                TelegramInspectionPolicy.TELEGRAM_PACKAGE,
-                EventScreenFixture.root(),
-            ).orEmpty()
+            TelegramInspectionPolicy
+                .extract(
+                    TelegramInspectionPolicy.TELEGRAM_PACKAGE,
+                    EventScreenFixture.root(),
+                ).orEmpty()
 
         assertTrue(daily.any { it.text == "3 / 7" })
         assertTrue(daily.any { it.text == "+200" })
