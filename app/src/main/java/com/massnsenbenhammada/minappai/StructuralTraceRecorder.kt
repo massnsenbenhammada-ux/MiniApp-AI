@@ -49,8 +49,8 @@ internal class StructuralTraceRecorder(
                     if (
                         additionalBytes >
                         budget.maxBytesPerScan -
-                            StructuralTraceBudget.MAX_SNAPSHOT_ENVELOPE_BYTES -
-                            serializedBytes
+                        StructuralTraceBudget.MAX_SNAPSHOT_ENVELOPE_BYTES -
+                        serializedBytes
                     ) {
                         truncate(
                             reason = StructuralTraceTruncationReason.JSON_SIZE_LIMIT,

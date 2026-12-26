@@ -146,7 +146,8 @@ private fun String.toJsonString(): String =
                     if (character.code < JSON_CONTROL_CHARACTER_LIMIT) {
                         append("\\u")
                         append(
-                            character.code.toString(JSON_UNICODE_ESCAPE_RADIX)
+                            character.code
+                                .toString(JSON_UNICODE_ESCAPE_RADIX)
                                 .padStart(JSON_UNICODE_ESCAPE_WIDTH, '0'),
                         )
                     } else {
