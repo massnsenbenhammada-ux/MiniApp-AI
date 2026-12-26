@@ -68,7 +68,10 @@ class TelegramAccessibilityServiceTraceIntegrationTest {
         assertTrue(withTrace.elements.isEmpty())
         assertEquals(
             StructuralTraceReason.TELEGRAM_REQUIRED,
-            withTrace.traceSnapshot?.events?.singleOrNull()?.reason,
+            withTrace.traceSnapshot
+                ?.events
+                ?.singleOrNull()
+                ?.reason,
         )
     }
 
@@ -99,10 +102,12 @@ class TelegramAccessibilityServiceTraceIntegrationTest {
         assertEquals(withoutTrace.status, withTrace.status)
         assertEquals(1, withTrace.elements.size)
         assertTrue(withTrace.elements.single().isEmpty())
-        assertTrue(withTrace.traceSnapshot?.events?.any {
-            it.stage == StructuralTraceStage.INSPECTION_LOG &&
-                it.outcome == StructuralTraceOutcome.KEPT
-        } == true)
+        assertTrue(
+            withTrace.traceSnapshot?.events?.any {
+                it.stage == StructuralTraceStage.INSPECTION_LOG &&
+                    it.outcome == StructuralTraceOutcome.KEPT
+            } == true,
+        )
     }
 
     private fun runSyntheticScan(
@@ -165,9 +170,8 @@ class TelegramAccessibilityServiceTraceIntegrationTest {
     private fun AccessibilityNodeSnapshot.containsWebView(): Boolean =
         className.contains("webview", ignoreCase = true) || children.any { it.containsWebView() }
 
-    private fun webView(
-        children: List<AccessibilityNodeSnapshot> = emptyList(),
-    ): AccessibilityNodeSnapshot = node("android.webkit.WebView", children = children)
+    private fun webView(children: List<AccessibilityNodeSnapshot> = emptyList()): AccessibilityNodeSnapshot =
+        node("android.webkit.WebView", children = children)
 
     private fun node(
         className: String,
